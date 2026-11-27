@@ -1,0 +1,264 @@
+:root {
+  --pw-speed: 1;
+  --pw-accent: #2dd4bf;
+  --pw-font-stack: "Vazirmatn", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+/* =========================================================
+   راست‌چین بلوک‌به‌بلوک بدون تخریب چیدمان
+   ========================================================= */
+html.pw-active [data-pw-rtl="1"],
+.pw-rtl-block {
+  direction: rtl !important;
+  unicode-bidi: isolate !important;
+  text-align: right !important;
+}
+
+html.pw-active :is(pre, code, kbd, samp, var, ms-code-block, ms-code-block *) {
+  direction: ltr !important;
+  unicode-bidi: isolate !important;
+  text-align: left !important;
+}
+
+html.pw-active :is(pre, code, kbd, samp, var) {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+}
+
+html.pw-font-enabled .pw-font-target {
+  font-family: var(--pw-font-stack) !important;
+}
+
+html.pw-font-enabled .pw-font-target :is(
+  code, pre, kbd, samp, tt,
+  .fa, .fas, .far, .fab, .fal, .fad, [class*="fa-"],
+  .material-icons, .material-icons-outlined, .material-icons-round,
+  .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp,
+  .mat-icon, .google-symbols,
+  .glyphicon, .codicon, .bi, [class*="bi-"], .ri, [class*="ri-"]
+) {
+  font-family: revert !important;
+}
+
+html.pw-lh-active [data-pw-rtl="1"],
+html.pw-lh-active .pw-font-target {
+  line-height: var(--pw-lh) !important;
+}
+
+html.pw-lh-active :is(pre, code, ms-code-block *) {
+  line-height: 1.55 !important;
+}
+
+/* AI Booster */
+html.pw-ai-boost ul.pw-ai-list,
+html.pw-ai-boost ol.pw-ai-list {
+  direction: rtl !important;
+  text-align: right !important;
+  padding-right: 1.65em !important;
+  padding-left: 0 !important;
+}
+
+html.pw-ai-boost table.pw-ai-table {
+  direction: rtl !important;
+  text-align: right !important;
+}
+
+html.pw-ai-boost table.pw-ai-table :is(th, td) {
+  text-align: right !important;
+  unicode-bidi: isolate !important;
+}
+
+html.pw-ai-boost blockquote[data-pw-rtl="1"] {
+  border-left: none !important;
+  border-right: 3px solid var(--pw-accent) !important;
+  padding-left: 0 !important;
+  padding-right: 1em !important;
+}
+
+/* =========================================================
+   مدیریت بلوک کد: باز کردن، بستن و کپی (قابلیت جدید)
+   ========================================================= */
+.pw-code-bar {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  direction: rtl !important;
+  font-family: "Vazirmatn", Tahoma, sans-serif !important;
+  font-size: 11px !important;
+  padding: 5px 10px !important;
+  margin: 6px 0 0 0 !important;
+  border-radius: 10px 10px 0 0 !important;
+  background: rgba(15, 17, 25, 0.92) !important;
+  color: #e2e8f0 !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-bottom: none !important;
+  user-select: none !important;
+}
+
+html[data-pw-mode="light"] .pw-code-bar {
+  background: #f1f5f4 !important;
+  color: #1e293b !important;
+  border-color: rgba(15, 23, 42, 0.12) !important;
+}
+
+.pw-code-meta {
+  display: flex !important;
+  align-items: center !important;
+  gap: 7px !important;
+  font-weight: 600 !important;
+  opacity: 0.85 !important;
+}
+
+.pw-code-dot {
+  width: 7px !important;
+  height: 7px !important;
+  border-radius: 50% !important;
+  background: var(--pw-accent) !important;
+  display: inline-block !important;
+}
+
+.pw-code-actions {
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+}
+
+.pw-code-btn {
+  border: 1px solid rgba(148, 163, 184, 0.25) !important;
+  background: rgba(148, 163, 184, 0.12) !important;
+  color: inherit !important;
+  font-family: inherit !important;
+  font-size: 10.5px !important;
+  font-weight: 700 !important;
+  padding: 3px 9px !important;
+  border-radius: 6px !important;
+  cursor: pointer !important;
+  transition: 0.15s ease !important;
+}
+
+.pw-code-btn:hover {
+  border-color: var(--pw-accent) !important;
+  color: var(--pw-accent) !important;
+}
+
+.pw-code-btn.copied {
+  background: var(--pw-accent) !important;
+  border-color: var(--pw-accent) !important;
+  color: #061314 !important;
+}
+
+pre.pw-code-managed {
+  margin-top: 0 !important;
+  border-top-left-radius: 0 !important;
+  border-top-right-radius: 0 !important;
+  transition: max-height 0.28s ease !important;
+}
+
+pre.pw-code-collapsed {
+  max-height: 76px !important;
+  overflow: hidden !important;
+  position: relative !important;
+  mask-image: linear-gradient(to bottom, #000 42%, transparent 100%) !important;
+  -webkit-mask-image: linear-gradient(to bottom, #000 42%, transparent 100%) !important;
+}
+
+/* =========================================================
+   تمرکز مطالعه (Zen) + کاغذ گرم شب + حریم خصوصی فوری (Blur)
+   ========================================================= */
+html.pw-zen-active :is(
+  header, footer, nav, aside, ms-navbar, ms-run-settings,
+  [role="banner"], [role="navigation"], [role="complementary"],
+  [class*="sidebar"], [id*="sidebar"], [class*="advert"], [class*="promo"]
+) {
+  opacity: 0.11 !important;
+  filter: grayscale(0.85) blur(0.4px) !important;
+  transition: opacity 0.28s ease, filter 0.28s ease !important;
+}
+
+html.pw-zen-active :is(
+  header, footer, nav, aside, ms-navbar, ms-run-settings,
+  [role="banner"], [role="navigation"], [role="complementary"],
+  [class*="sidebar"], [id*="sidebar"]
+):hover {
+  opacity: 0.96 !important;
+  filter: none !important;
+}
+
+html.pw-zen-active::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2147483636;
+  box-shadow: inset 0 0 115px rgba(0, 0, 0, 0.32);
+}
+
+html::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2147483637;
+  opacity: 0;
+  background: rgba(244, 212, 152, 0.24);
+  mix-blend-mode: multiply;
+  transition: opacity 0.38s ease;
+}
+
+html.pw-warm-active::before { opacity: 1; }
+html.pw-warm-active[data-pw-mode="dark"]::before {
+  background: rgba(255, 190, 105, 0.11);
+  mix-blend-mode: screen;
+}
+
+html.pw-blur-active :is(
+  p, li, h1, h2, h3, h4, blockquote, td, th, pre, img, video,
+  textarea, input[type="text"], input[type="search"], [contenteditable="true"],
+  ms-chat-turn, [data-message-author-role], article
+) {
+  filter: blur(8px) !important;
+  transition: filter 0.22s ease !important;
+}
+
+html.pw-blur-active :is(
+  p, li, h1, h2, h3, h4, blockquote, td, th, pre, img, video,
+  textarea, input[type="text"], input[type="search"], [contenteditable="true"],
+  ms-chat-turn, [data-message-author-role], article
+):hover {
+  filter: blur(0px) !important;
+}
+
+/* =========================================================
+   ترنزیشن «پرتو» (فقط همراه دکمه واحد)
+   ========================================================= */
+.pw-anim-parto {
+  will-change: clip-path, filter, transform;
+  animation: pwPartoScan calc(0.66s * var(--pw-speed, 1)) cubic-bezier(0.22, 0.9, 0.28, 1) var(--pw-delay, 0ms) both !important;
+}
+
+@keyframes pwPartoScan {
+  0% {
+    clip-path: inset(0 0 0 100%);
+    transform: translate3d(14px, 0, 0);
+    filter: drop-shadow(0 0 13px var(--pw-accent)) brightness(1.42);
+  }
+  64% {
+    clip-path: inset(0 0 0 0%);
+    transform: translate3d(-2px, 0, 0);
+    filter: drop-shadow(0 0 7px var(--pw-accent)) brightness(1.12);
+  }
+  100% {
+    clip-path: inset(0 0 0 0%);
+    transform: translate3d(0, 0, 0);
+    filter: none;
+  }
+}
+
+.pw-keyfix-pulse {
+  animation: pwKeyPulse 0.45s ease !important;
+}
+
+@keyframes pwKeyPulse {
+  0% { box-shadow: 0 0 0 0 var(--pw-accent); }
+  50% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--pw-accent) 45%, transparent); }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
