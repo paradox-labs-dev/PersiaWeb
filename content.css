@@ -14,7 +14,6 @@ html.pw-active [data-pw-rtl="1"],
   text-align: right !important;
 }
 
-/* محافظت کامل از کدها و ترمینال‌ها */
 html.pw-active :is(pre, code, kbd, samp, var, ms-code-block, ms-code-block *) {
   direction: ltr !important;
   unicode-bidi: isolate !important;
@@ -25,7 +24,6 @@ html.pw-active :is(pre, code, kbd, samp, var) {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
 }
 
-/* فهرست‌ها، جدول‌ها و نقل‌قول‌های راست‌چین در کل وب و AI */
 html.pw-active ul.pw-rtl-list,
 html.pw-active ol.pw-rtl-list {
   direction: rtl !important;
@@ -51,7 +49,6 @@ html.pw-active blockquote[data-pw-rtl="1"] {
   padding-right: 1em !important;
 }
 
-/* فونت انتخابی بدون آسیب به آیکون‌فونت‌ها */
 html.pw-font-enabled .pw-font-target {
   font-family: var(--pw-font-stack) !important;
 }
@@ -201,19 +198,27 @@ html.pw-blur-active :is(
 }
 
 /* =========================================================
-   ترنزیشن «پرتو» فوق‌سبک GPU-Only (بدون drop-shadow و بدون لگ!)
+   ترنزیشن «پرتو» بلوک‌به‌بلوک (جذاب و ۶۰ فریم بدون drop-shadow!)
    ========================================================= */
-.pw-anim-parto-lite {
-  animation: pwPartoGlide calc(0.42s * var(--pw-speed, 1)) cubic-bezier(0.22, 1, 0.36, 1) var(--pw-delay, 0ms) both !important;
+.pw-anim-parto {
+  will-change: clip-path, transform, opacity;
+  animation: pwPartoBlock calc(0.62s * var(--pw-speed, 1)) cubic-bezier(0.22, 0.9, 0.28, 1) var(--pw-delay, 0ms) both !important;
 }
 
-@keyframes pwPartoGlide {
-  from {
-    opacity: 0.35;
-    transform: translate3d(16px, 0, 0);
+@keyframes pwPartoBlock {
+  0% {
+    opacity: 0.25;
+    clip-path: inset(0 0 0 100%);
+    transform: translate3d(14px, 0, 0);
   }
-  to {
+  68% {
     opacity: 1;
+    clip-path: inset(0 0 0 0%);
+    transform: translate3d(-2px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    clip-path: inset(0 0 0 0%);
     transform: translate3d(0, 0, 0);
   }
 }

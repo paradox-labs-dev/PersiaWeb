@@ -1,10 +1,11 @@
 (() => {
-  if (window.__PERSIAWEB_V11__) return;
-  window.__PERSIAWEB_V11__ = true;
+  if (window.__PERSIAWEB_V111__) return;
+  window.__PERSIAWEB_V111__ = true;
 
   const PERSIAN_REGEX = /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/;
   const ICON_FONT_REGEX = /icon|awesome|material|glyph|symbol|icomoon|codicon|mono|code|consolas|courier|fira|jetbrains|menlo|google symbols/i;
   const FA_DIGITS = "۰۱۲۳۴۵۶۷۸۹";
+  const AR_DIGITS = "٠١٢٣٤٥٦٧٨٩";
 
   const AI_HOSTS = [
     "aistudio.google.com", "chatgpt.com", "chat.openai.com", "claude.ai",
@@ -65,13 +66,12 @@
   const OUR_HOST_IDS = new Set([
     "pw-toast-host", "pw-hover-tooltip-host", "pw-selection-bar-host", "pw-key-suggest-host",
     "pw-sniper-ui-host", "pw-zen-exit-host", "pw-blur-exit-host", "pw-reading-bar-host",
-    "pw-ruler-host", "pw-zoom-modal-host", "pw-parto-beam-host"
+    "pw-ruler-host", "pw-zoom-modal-host"
   ]);
 
   const IS_AI_SITE = AI_HOSTS.some((h) => location.hostname === h || location.hostname.endsWith(`.${h}`));
   const IS_AISTUDIO = location.hostname === "aistudio.google.com";
 
-  // ۳ چیدمان اصلی کیبورد فارسی (استاندارد ISIRI 9147، ویندوز قدیمی، مک)
   const KB_PRESETS = {
     "win-standard": {
       q: "ض", w: "ص", e: "ث", r: "ق", t: "ف", y: "غ", u: "ع", i: "ه", o: "خ", p: "ح", "[": "ج", "]": "چ",
@@ -144,6 +144,16 @@
 
   function getTheme() { return THEMES[migrateTheme(state.theme)]; }
   function toFaStr(val) { return String(val).replace(/\d/g, (d) => FA_DIGITS[Number(d)]); }
+
+  // نرمال‌سازی ارقام فارسی و عربی به انگلیسی برای کارکرد صحیح تبدیل تاریخ و واحد حتی وقتی «اعداد فارسی» روشن است!
+  function toAsciiDigits(str) {
+    return String(str)
+      .replace(/[۰-۹]/g, (d) => String(FA_DIGITS.indexOf(d)))
+      .replace(/[٠-٩]/g, (d) => String(AR_DIGITS.indexOf(d)))
+      .replace(/٫/g, ".")
+      .replace(/٬/g, ",");
+  }
+
   function fmtFaNum(num, maxDec = 1) {
     const rounded = Number(num.toFixed(maxDec));
     return new Intl.NumberFormat("fa-IR", { maximumFractionDigits: maxDec }).format(rounded);
@@ -380,9 +390,7 @@
         if (els.length < 3500) {
           for (let i = 0; i < els.length; i++) {
             const el = els[i];
-            if (el.tagName.includes("-") && el.shadowRoot && !OUR_HOST_IDS.has(el.id)) {
-              scanRoot(el.shadowRoot);
-            }
+            if (el.tagName.includes("-") && el.shadowRoot && !OUR_HOST_IDS.has(el.id)) scanRoot(el.shadowRoot);
           }
         }
       }
@@ -450,7 +458,7 @@
 
   function restoreRtlSafe(el) {
     el.removeAttribute("data-pw-rtl");
-    el.classList.remove("pw-rtl-block", "pw-anim-parto-lite");
+    el.classList.remove("pw-rtl-block", "pw-anim-parto");
     el.style.removeProperty("--pw-delay");
 
     const prev = savedInlineStyles.get(el);
@@ -503,67 +511,52 @@
   }
 
   // =========================================================
-  // ترنزیشن «پرتو» جدید بدون لگ (۶۰ فریم قفل حتی در صفحات غول‌پیکر!)
+  // ترنزیشن «پرتو» بلوک‌به‌بلوک (جذاب و بهینه ۶۰ فریم — بدون drop-shadow!)
   // =========================================================
-  function playPartoZeroLag(blocks) {
-    if (!state.partoAnim) return;
+  function playPartoPerBlock(blocks) {
+    if (!state.partoAnim || !blocks.length) return;
     syncRootVars();
 
-    const t = getTheme();
     const speedMult = SPEED_MAP[state.animSpeed] || 1;
-    const durMs = Math.round(540 * speedMult);
-
-    const prevBeam = document.getElementById("pw-parto-beam-host");
-    if (prevBeam) prevBeam.remove();
-
-    const beamHost = document.createElement("div");
-    beamHost.id = "pw-parto-beam-host";
-    const shadow = beamHost.attachShadow({ mode: "open" });
-    shadow.innerHTML = `
-      <style>
-        .beam-wrap { position: fixed; inset: 0; pointer-events: none; z-index: 2147483645; overflow: hidden; }
-        .beam {
-          position: absolute; top: 0; bottom: 0; right: -18vw; width: 22vw;
-          background: linear-gradient(90deg, transparent 0%, color-mix(in srgb, ${t.accent} 24%, transparent) 52%, ${t.accent} 94%, transparent 100%);
-          will-change: transform, opacity;
-          animation: sweep ${durMs}ms cubic-bezier(0.22, 0.85, 0.32, 1) forwards;
-        }
-        @keyframes sweep {
-          0%   { transform: translate3d(0, 0, 0); opacity: 0.95; }
-          85%  { opacity: 0.72; }
-          100% { transform: translate3d(-125vw, 0, 0); opacity: 0; }
-        }
-      </style>
-      <div class="beam-wrap"><div class="beam"></div></div>
-    `;
-    document.documentElement.appendChild(beamHost);
-    setTimeout(() => beamHost.remove(), durMs + 60);
-
-    if (!blocks.length || blocks.length > 1200) return;
-
     const vh = window.innerHeight || 900;
     const visible = [];
+
     for (let i = 0; i < blocks.length; i++) {
       const el = blocks[i];
       const r = el.getBoundingClientRect();
       if (r.width === 0 || r.height === 0) continue;
-      if (r.bottom >= 0 && r.top <= vh) {
-        visible.push({ el, top: r.top });
-        if (visible.length >= 24) break;
+      if (r.bottom >= -20 && r.top <= vh + 20) {
+        visible.push({ el, top: r.top, left: r.left });
+        if (visible.length >= 42) break;
       }
     }
 
-    visible.sort((a, b) => a.top - b.top);
-    const step = Math.round(14 * speedMult);
+    if (!visible.length) return;
+    visible.sort((a, b) => a.top - b.top || b.left - a.left);
+
+    for (const { el } of visible) {
+      el.classList.remove("pw-anim-parto");
+      el.style.removeProperty("--pw-delay");
+    }
+
+    void document.documentElement.offsetWidth;
+
+    const stepMs = Math.round((visible.length > 24 ? 14 : 22) * speedMult);
+    const maxDelay = Math.round(380 * speedMult);
+    const cleanAfter = Math.round(700 * speedMult);
 
     visible.forEach(({ el }, idx) => {
-      const delay = Math.min(idx * step, 240);
+      const delay = Math.min(idx * stepMs, maxDelay);
       el.style.setProperty("--pw-delay", `${delay}ms`);
-      el.classList.add("pw-anim-parto-lite");
-      setTimeout(() => {
-        el.classList.remove("pw-anim-parto-lite");
+      el.classList.add("pw-anim-parto");
+
+      const cleanup = () => {
+        el.classList.remove("pw-anim-parto");
         el.style.removeProperty("--pw-delay");
-      }, delay + Math.round(480 * speedMult));
+        el.removeEventListener("animationend", cleanup);
+      };
+      el.addEventListener("animationend", cleanup, { once: true });
+      setTimeout(cleanup, delay + cleanAfter);
     });
   }
 
@@ -640,7 +633,7 @@
   }
 
   // =========================================================
-  // خط‌کش تمرکز مطالعه همراه با موس (Reading Spotlight Ruler)
+  // خط‌کش تمرکز مطالعه همراه با موس
   // =========================================================
   let rulerMoveHandler = null;
   function syncReadingRuler() {
@@ -686,7 +679,7 @@
   }
 
   // =========================================================
-  // زوم تمام‌صفحه روی هر متن بدون محدودیت — از ۱ کلمه تا ۱۰ بند (Alt + Q)
+  // زوم تمام‌صفحه روی هر متن بدون محدودیت (Alt + Q)
   // =========================================================
   function closeZoomModal() {
     const existing = document.getElementById("pw-zoom-modal-host");
@@ -986,7 +979,7 @@
   }
 
   // =========================================================
-  // اعمال یکپارچه دکمه واحد (راست‌چین + فونت + پرتو بدون لگ)
+  // اعمال یکپارچه دکمه واحد (راست‌چین + فونت + پرتو بلوک‌به‌بلوک بدون لگ)
   // =========================================================
   function applyTransformation({ animate = true, allowFallbackToast = false } = {}) {
     syncRootVars();
@@ -1034,7 +1027,7 @@
     applyReadingSliders();
     applyPersianPolish(document.body);
 
-    if (animate) playPartoZeroLag(targetRtl.length ? targetRtl : allBlocks);
+    if (animate) playPartoPerBlock(targetRtl.length ? targetRtl : allBlocks);
     if (fellBack) showToast("متن فارسی یافت نشد — همه بلوک‌ها ایمن راست‌چین شدند.");
 
     startObserver();
@@ -1084,22 +1077,18 @@
   }
 
   // =========================================================
-  // موتور کیبورد قابل کاستومایز (۳ چیدمان + شخصی‌سازی دلخواه هر کلید)
+  // موتور کیبورد قابل کاستومایز (۳ چیدمان + شخصی‌سازی دلخواه)
   // =========================================================
   function getActiveKeyMaps() {
     const base = KB_PRESETS[state.kbLayout] || KB_PRESETS["win-standard"];
     const enToFa = { ...base };
-
     if (state.kbCustom && typeof state.kbCustom === "object") {
       Object.entries(state.kbCustom).forEach(([enKey, faChar]) => {
         if (enKey && faChar) enToFa[enKey] = faChar;
       });
     }
-
     const faToEn = {};
-    Object.entries(enToFa).forEach(([en, fa]) => {
-      if (!faToEn[fa]) faToEn[fa] = en;
-    });
+    Object.entries(enToFa).forEach(([en, fa]) => { if (!faToEn[fa]) faToEn[fa] = en; });
     faToEn["ي"] = faToEn["ی"] || "d";
     faToEn["ك"] = faToEn["ک"] || ";";
     return { enToFa, faToEn };
@@ -1253,11 +1242,7 @@
 
   function applySmartComposer(el) {
     if (!state.smartComposer || !el || isOurHost(el)) return;
-    if (el.tagName === "TEXTAREA" || el.tagName === "INPUT") {
-      el.setAttribute("dir", "auto");
-      el.style.unicodeBidi = "plaintext";
-      return;
-    }
+    if (el.tagName === "TEXTAREA" || el.tagName === "INPUT") { el.setAttribute("dir", "auto"); el.style.unicodeBidi = "plaintext"; return; }
     if (el.isContentEditable) {
       el.setAttribute("dir", "auto");
       el.querySelectorAll("p, div").forEach((b) => { if (!b.getAttribute("dir")) b.setAttribute("dir", "auto"); });
@@ -1330,7 +1315,7 @@
   }
 
   // =========================================================
-  // مبدل جامع ۴۲+ واحد خارجی + تاریخ میلادی به شمسی (کامل، بدون سال، نسبی)
+  // تبدیل تاریخ میلادی (با ارقام انگلیسی، ارقام فارسی و ماه‌های فارسی!) + ۴۲+ واحد خارجی
   // =========================================================
   const JALALI_MONTHS = ["فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند"];
   const FA_WEEKDAYS = ["یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنج‌شنبه", "جمعه", "شنبه"];
@@ -1339,6 +1324,14 @@
     may: 5, jun: 6, june: 6, jul: 7, july: 7, aug: 8, august: 8,
     sep: 9, sept: 9, september: 9, oct: 10, october: 10, nov: 11, november: 11, dec: 12, december: 12
   };
+  const FA_GREGORIAN_MONTHS = {
+    "ژانویه": 1, "فوریه": 2, "مارس": 3, "آوریل": 4, "آپریل": 4, "مه": 5,
+    "ژوئن": 6, "ژوئیه": 7, "جولای": 7, "اوت": 8, "آگوست": 8,
+    "سپتامبر": 9, "اکتبر": 10, "نوامبر": 11, "دسامبر": 12
+  };
+  const FA_GREG_REGEX = new RegExp(
+    `(?:^|[^\\d])(\\d{1,2})\\s+(${Object.keys(FA_GREGORIAN_MONTHS).join("|")})(?:\\s+(19\\d{2}|20\\d{2}))?(?!\\d)`
+  );
 
   function gregorianToJalali(gy, gm, gd) {
     const gdm = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
@@ -1362,11 +1355,17 @@
 
   function parseSmartDate(str) {
     if (!str || str.length > 140) return null;
-    const s = str.trim();
+    const s = toAsciiDigits(str).trim();
     const now = new Date();
 
     let m = s.match(/(?:^|[^\d])(19\d{2}|20\d{2})[-/.](\d{1,2})[-/.](\d{1,2})(?!\d)/);
     if (m && isValidGregorian(+m[1], +m[2], +m[3])) return { y: +m[1], m: +m[2], d: +m[3], rel: false };
+
+    m = s.match(FA_GREG_REGEX);
+    if (m) {
+      const d = +m[1], mo = FA_GREGORIAN_MONTHS[m[2]], y = m[3] ? +m[3] : now.getFullYear();
+      if (mo && isValidGregorian(y, mo, d)) return { y, m: mo, d, rel: false };
+    }
 
     m = s.match(/\b(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:(?:,|\s)+\s*(19\d{2}|20\d{2}))?\b/i);
     if (m) {
@@ -1415,21 +1414,18 @@
 
   function parseForeignUnit(str) {
     if (!str || str.length > 100) return null;
-    const s = str.trim();
+    const s = toAsciiDigits(str).trim();
     const num = (v) => Number(String(v).replace(/,/g, ""));
     let m;
 
-    // ۱. قد و طول ترکیبی (6 ft 2 in / 5'11")
     m = s.match(/\b(\d{1,2})\s*(?:ft|feet|')\s*(\d{1,2}(?:\.\d+)?)\s*(?:in|inches|")/i);
     if (m) return { main: `${fmtFaNum((num(m[1]) * 12 + num(m[2])) * 2.54, 1)} سانتی‌متر`, sub: `${m[0]} ← قد و طول` };
 
-    // ۲. دما (°F, Fahrenheit, Kelvin)
     m = s.match(/(-?\d+(?:\.\d+)?)\s*°\s*F\b|(-?\d+(?:\.\d+)?)\s*(?:deg(?:rees?)?\s*F|fahrenheit)\b/i);
     if (m) return { main: `${fmtFaNum((num(m[1] ?? m[2]) - 32) * 5 / 9, 1)}° سانتی‌گراد`, sub: `${m[0]} ← دما` };
     m = s.match(/\b(\d+(?:\.\d+)?)\s*(?:kelvin|°K)\b/i);
     if (m) return { main: `${fmtFaNum(num(m[1]) - 273.15, 1)}° سانتی‌گراد`, sub: `${m[0]} ← دما` };
 
-    // ۳. سرعت و مصرف سوخت (Mach, mph, knots, fps, mpg)
     m = s.match(/\bMach\s*(\d+(?:\.\d+)?)\b/i);
     if (m) return { main: `${fmtFaNum(num(m[1]) * 1234.8, 0)} کیلومتر بر ساعت`, sub: `${m[0]} ← سرعت صوت` };
     m = s.match(/\b(\d{1,3}(?:,\d{3})*|\d+)(?:\.(\d+))?\s*mph\b/i);
@@ -1441,7 +1437,6 @@
     m = s.match(/\b(\d+(?:\.\d+)?)\s*mpg\b/i);
     if (m && num(m[1]) > 0) return { main: `${fmtFaNum(235.215 / num(m[1]), 1)} لیتر در ۱۰۰ کیلومتر`, sub: `${m[0]} ← مصرف سوخت` };
 
-    // ۴. اینترنت و داده (Gbps, Mbps, Kbps, TiB, GiB, MiB)
     m = s.match(/\b(\d+(?:\.\d+)?)\s*Gbps\b/i);
     if (m) return { main: `${fmtFaNum(num(m[1]) * 125, 1)} مگابایت بر ثانیه`, sub: `${m[0]} ← سرعت دانلود` };
     m = s.match(/\b(\d+(?:\.\d+)?)\s*Mbps\b/i);
@@ -1455,7 +1450,6 @@
     m = s.match(/\b(\d+(?:\.\d+)?)\s*MiB\b/);
     if (m) return { main: `${fmtFaNum(num(m[1]) * 1.0486, 2)} مگابایت (MB)`, sub: `${m[0]} ← حافظه` };
 
-    // ۵. مساحت (sq ft, sq mi, sq yd, sq in, acres, hectares)
     m = s.match(/\b(\d{1,3}(?:,\d{3})*|\d+)(?:\.(\d+))?\s*(?:sq\.?\s*ft|ft²|ft2|square\s+feet)\b/i);
     if (m) { const v = num(m[1] + (m[2] ? `.${m[2]}` : "")); return { main: `${fmtFaNum(v * 0.092903, 2)} متر مربع`, sub: `${m[0]} ← مساحت` }; }
     m = s.match(/\b(\d{1,3}(?:,\d{3})*|\d+)(?:\.(\d+))?\s*(?:sq\.?\s*mi|mi²|square\s+miles?)\b/i);
@@ -1469,7 +1463,6 @@
     m = s.match(/\b(\d+(?:\.\d+)?)\s*hectares?\b/i);
     if (m) return { main: `${fmtFaNum(num(m[1]) * 10000, 0)} متر مربع`, sub: `${m[0]} ← مساحت` };
 
-    // ۶. حجم و آشپزی (fl oz, gallons, quarts, pints, cups, tbsp, tsp, barrels, cu ft)
     m = s.match(/\b(\d+(?:\.\d+)?)\s*fl\.?\s*oz\b/i);
     if (m) return { main: `${fmtFaNum(num(m[1]) * 29.5735, 0)} میلی‌لیتر`, sub: `${m[0]} ← حجم مایع` };
     m = s.match(/\b(\d+(?:\.\d+)?)\s*(?:gallons?|gal)\b/i);
@@ -1489,7 +1482,6 @@
     m = s.match(/\b(\d+(?:\.\d+)?)\s*(?:cu\.?\s*ft|ft³|cubic\s+feet)\b/i);
     if (m) return { main: `${fmtFaNum(num(m[1]) * 28.3168, 1)} لیتر`, sub: `${m[0]} ← حجم` };
 
-    // ۷. وزن (troy oz, stone, lbs, oz, carats, grains, short tons)
     m = s.match(/\b(\d+(?:\.\d+)?)\s*(?:troy\s+oz|ozt|troy\s+ounces?)\b/i);
     if (m) return { main: `${fmtFaNum(num(m[1]) * 31.1035, 2)} گرم`, sub: `${m[0]} ← اونس طلا` };
     m = s.match(/\b(\d+(?:\.\d+)?)\s*stone\b/i);
@@ -1505,7 +1497,6 @@
     m = s.match(/\b(\d+(?:\.\d+)?)\s*(?:short\s+tons?|US\s+tons?)\b/i);
     if (m) return { main: `${fmtFaNum(num(m[1]) * 907.185, 0)} کیلوگرم`, sub: `${m[0]} ← تن آمریکایی` };
 
-    // ۸. طول و مسافت (nautical miles, miles, yards, feet, inches, light years)
     m = s.match(/\b(\d+(?:\.\d+)?)\s*(?:nautical\s+miles?|nmi)\b/i);
     if (m) return { main: `${fmtFaNum(num(m[1]) * 1.852, 2)} کیلومتر`, sub: `${m[0]} ← مایل دریایی` };
     m = s.match(/\b(\d{1,3}(?:,\d{3})*|\d+)(?:\.(\d+))?\s*(?:miles?|mi)\b/i);
@@ -1519,7 +1510,6 @@
     m = s.match(/\b(\d+(?:\.\d+)?)\s*(?:light[\s-]?years?)\b/i);
     if (m) return { main: `${fmtFaNum(num(m[1]) * 9.461, 2)} تریلیون کیلومتر`, sub: `${m[0]} ← سال نوری` };
 
-    // ۹. فشار، توان و انرژی (psi, atm, inHg, hp, BTU, ft-lb)
     m = s.match(/\b(\d+(?:\.\d+)?)\s*psi\b/i);
     if (m) return { main: `${fmtFaNum(num(m[1]) * 0.0689476, 2)} بار`, sub: `${m[0]} ← فشار` };
     m = s.match(/\b(\d+(?:\.\d+)?)\s*atm\b/i);
@@ -1533,7 +1523,6 @@
     m = s.match(/\b(\d+(?:\.\d+)?)\s*(?:ft[\s-]?lbs?|lb[\s-]?ft)\b/i);
     if (m) return { main: `${fmtFaNum(num(m[1]) * 1.35582, 1)} نیوتن‌متر`, sub: `${m[0]} ← گشتاور` };
 
-    // ۱۰. اعداد بزرگ فشرده انگلیسی (2.4M, 450K, 1.5B — بدون فاصله)
     m = s.match(/\b(\d+(?:\.\d+)?)(K|M|B)\b/);
     if (m) {
       const v = num(m[1]);
@@ -1703,7 +1692,7 @@
             ensureFontLoaded(state.fontFamily);
             applyRtlBatchItem(blk, {});
             applyFontSafe(blk);
-            playPartoZeroLag([blk]);
+            playPartoPerBlock([blk]);
           }
           hideSelectionBar();
         });
@@ -1763,7 +1752,7 @@
       restoreRtlSafe(target); target.classList.remove("pw-font-target");
       showToast("جهت بلاک به حالت عادی برگشت.");
     } else {
-      applyRtlBatchItem(target, {}); applyFontSafe(target); playPartoZeroLag([target]);
+      applyRtlBatchItem(target, {}); applyFontSafe(target); playPartoPerBlock([target]);
       showToast("بلاک انتخابی راست‌چین شد.");
     }
   }
@@ -1844,7 +1833,7 @@
           restoreRtlSafe(target); target.classList.remove("pw-font-target");
           showToast("بخش انتخاب‌شده به حالت عادی برگشت.");
         } else {
-          applyRtlBatchItem(target, {}); applyFontSafe(target); playPartoZeroLag([target]);
+          applyRtlBatchItem(target, {}); applyFontSafe(target); playPartoPerBlock([target]);
           showToast("بخش انتخاب‌شده راست‌چین شد.");
         }
       }
