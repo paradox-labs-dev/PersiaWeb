@@ -11,6 +11,10 @@
 </div>
 
 ---
+<div align="center">
+  <img src="preview1.png" alt="PersiaWeb Popup" width="300" />
+  <img src="preview2.png" alt="PersiaWeb AI Studio" width="460" />
+</div>
 
 <div dir="rtl">
 
