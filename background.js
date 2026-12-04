@@ -1,4 +1,7 @@
-const FONT_CACHE_NAME = "pw-fonts-v11";
+const FONT_CACHE_NAME = "pw-fonts-v20";
+const UPDATE_CACHE_KEY = "pw_github_update_v20";
+const UPDATE_TTL_MS = 12 * 60 * 60 * 1000;
+const GITHUB_RELEASES_API = "https://api.github.com/repos/paradox-labs-dev/PersiaWeb/releases/latest";
 
 const FONT_CSS_SOURCES = {
   vazirmatn: [
@@ -25,6 +28,49 @@ async function fetchWithTimeout(url, timeoutMs = 7000) {
     return res;
   } finally {
     clearTimeout(timer);
+  }
+}
+
+function isNewerVersion(latest, current) {
+  const parse = (v) => String(v || "0").replace(/^v/i, "").split(".").map((n) => parseInt(n, 10) || 0);
+  const a = parse(latest);
+  const b = parse(current);
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    if ((a[i] || 0) > (b[i] || 0)) return true;
+    if ((a[i] || 0) < (b[i] || 0)) return false;
+  }
+  return false;
+}
+
+async function checkGithubUpdate(force = false) {
+  const current = chrome.runtime.getManifest().version;
+  const stored = await chrome.storage.local.get(UPDATE_CACHE_KEY);
+  const cached = stored[UPDATE_CACHE_KEY];
+
+  if (!force && cached && Date.now() - cached.checkedAt < UPDATE_TTL_MS) {
+    return {
+      ...cached,
+      hasUpdate: isNewerVersion(cached.latestVersion, current)
+    };
+  }
+
+  try {
+    const res = await fetchWithTimeout(GITHUB_RELEASES_API, 5000);
+    const json = await res.json();
+    const latestVersion = (json?.tag_name || "").replace(/^v/i, "").trim();
+    const releaseUrl = json?.html_url || "https://github.com/paradox-labs-dev/PersiaWeb/releases/latest";
+    const data = {
+      latestVersion,
+      releaseUrl,
+      checkedAt: Date.now(),
+      hasUpdate: Boolean(latestVersion && isNewerVersion(latestVersion, current))
+    };
+    await chrome.storage.local.set({ [UPDATE_CACHE_KEY]: data });
+    return data;
+  } catch {
+    return cached
+      ? { ...cached, hasUpdate: isNewerVersion(cached.latestVersion, current) }
+      : { hasUpdate: false, latestVersion: current, releaseUrl: "https://github.com/paradox-labs-dev/PersiaWeb/releases" };
   }
 }
 
@@ -136,6 +182,7 @@ function setupContextMenus() {
     chrome.contextMenus.create({ id: "pw-root", title: "پرشیا وب", contexts: ["page", "selection", "editable"] });
     chrome.contextMenus.create({ id: "pw-rtl", parentId: "pw-root", title: "راست‌چین این بخش", contexts: ["page", "selection", "editable"] });
     chrome.contextMenus.create({ id: "pw-zoom", parentId: "pw-root", title: "زوم تمام‌صفحه روی این متن (Alt+Q)", contexts: ["page", "selection"] });
+    chrome.contextMenus.create({ id: "pw-palette", parentId: "pw-root", title: "پالت دستورات سریع (Alt+K)", contexts: ["page", "selection"] });
     chrome.contextMenus.create({ id: "pw-keyfix", parentId: "pw-root", title: "اصلاح کیبورد اشتباه (EN ↔ فارسی)", contexts: ["selection", "editable"] });
     chrome.contextMenus.create({ id: "pw-sniper", parentId: "pw-root", title: "نشانه‌گر دستی (کلیک روی بلاک)", contexts: ["page", "selection"] });
     chrome.contextMenus.create({ id: "pw-blur", parentId: "pw-root", title: "حالت حریم خصوصی (Alt+B)", contexts: ["page", "selection"] });
@@ -149,6 +196,7 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   if (!tab?.id || !tab.url || !/^https?:\/\//i.test(tab.url)) return;
   if (info.menuItemId === "pw-rtl") await sendToTabSafe(tab.id, { type: "CONTEXT_RTL_SELECTION" });
   else if (info.menuItemId === "pw-zoom") await sendToTabSafe(tab.id, { type: "COMMAND", command: "zoom-block" });
+  else if (info.menuItemId === "pw-palette") await sendToTabSafe(tab.id, { type: "COMMAND", command: "open-palette" });
   else if (info.menuItemId === "pw-keyfix") await sendToTabSafe(tab.id, { type: "CONTEXT_FIX_KEYBOARD", text: info.selectionText || "" });
   else if (info.menuItemId === "pw-sniper") await sendToTabSafe(tab.id, { type: "COMMAND", command: "toggle-sniper" });
   else if (info.menuItemId === "pw-blur") await sendToTabSafe(tab.id, { type: "COMMAND", command: "toggle-blur" });
@@ -166,5 +214,15 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       .then((faces) => sendResponse({ ok: faces.length > 0, faces }))
       .catch(() => sendResponse({ ok: false, faces: [] }));
     return true;
+  }
+  if (message?.type === "GET_UPDATE_STATUS") {
+    checkGithubUpdate(Boolean(message.force))
+      .then((data) => sendResponse({ ok: true, data }))
+      .catch(() => sendResponse({ ok: false }));
+    return true;
+  }
+  if (message?.type === "OPEN_HELP") {
+    chrome.tabs.create({ url: chrome.runtime.getURL("help.html") });
+    sendResponse({ ok: true });
   }
 });

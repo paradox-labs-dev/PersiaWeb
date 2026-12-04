@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>راهنمای کامل پرشیا وب | PersiaWeb</title>
+  <title>راهنمای کامل پرشیا وب v2.0.0 | PersiaWeb</title>
   <link rel="stylesheet" href="popup.css" />
   <style>
     body { width: 100%; min-height: 100vh; padding: 32px 18px 60px; }
@@ -16,7 +16,7 @@
     .gh-btn { text-decoration: none; background: var(--soft); color: var(--accent); border: 1px solid var(--accent); padding: 8px 14px; border-radius: 10px; font-size: 12px; font-weight: 700; white-space: nowrap; }
     .card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; backdrop-filter: blur(10px); }
     .card h2 { font-size: 15px; font-weight: 800; color: var(--accent); }
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 10px; }
     .item { background: var(--subtle); border: 1px solid var(--line); border-radius: 11px; padding: 11px 13px; }
     .item h3 { font-size: 12.5px; font-weight: 800; margin-bottom: 4px; }
     .item p { font-size: 11.5px; color: var(--muted); line-height: 1.75; }
@@ -39,8 +39,8 @@
       <div class="hero-l">
         <img src="logo.jpeg" alt="PersiaWeb" />
         <div>
-          <h1>راهنمای کامل پرشیا وب (v1.1.0)</h1>
-          <p>دستیار هوشمند وب فارسی، Google AI Studio، تایپوگرافی و تبدیل خودکار واحدها و تاریخ</p>
+          <h1>راهنمای کامل پرشیا وب (v2.0.0)</h1>
+          <p>راست‌چین سخت‌گیرانه فقط فارسی · قفل فونت فارسی · پالت دستورات Alt+K · ساعت تهران · ۴۲+ واحد</p>
         </div>
       </div>
       <a class="gh-btn" href="https://github.com/paradox-labs-dev/PersiaWeb" target="_blank">گیت‌هاب پروژه ↗</a>
@@ -49,73 +49,55 @@
     <section class="card">
       <h2>⌨️ میانبرهای صفحه‌کلید</h2>
       <div class="sc-table">
-        <div class="sc-card"><span>دکمه واحد (راست‌چین + فونت + پرتو)</span><kbd>Alt + R</kbd></div>
-        <div class="sc-card"><span>زوم تمام‌صفحه روی متن زیر موس (۱ کلمه تا ۱۰ بند)</span><kbd>Alt + Q</kbd></div>
-        <div class="sc-card"><span>حالت نشانه‌گر دستی (کلیک روی بلاک)</span><kbd>Alt + S</kbd></div>
-        <div class="sc-card"><span>حالت تمرکز مطالعه (Zen Focus)</span><kbd>Alt + Z</kbd></div>
-        <div class="sc-card"><span>حالت حریم خصوصی فوری (Blur)</span><kbd>Alt + B</kbd></div>
-        <div class="sc-card"><span>اعمال فوری پیشنهاد کیبورد اشتباه</span><kbd>Tab</kbd></div>
+        <div class="sc-card"><span>دکمه واحد (راست‌چین + فونت)</span><kbd>Alt + R</kbd></div>
+        <div class="sc-card"><span>پالت دستورات سریع (Spotlight)</span><kbd>Alt + K</kbd></div>
+        <div class="sc-card"><span>زوم تمام‌صفحه روی هر متن</span><kbd>Alt + Q</kbd></div>
+        <div class="sc-card"><span>حالت نشانه‌گر دستی</span><kbd>Alt + S</kbd></div>
+        <div class="sc-card"><span>تمرکز مطالعه (Zen Focus)</span><kbd>Alt + Z</kbd></div>
+        <div class="sc-card"><span>حریم خصوصی فوری (Blur)</span><kbd>Alt + B</kbd></div>
+        <div class="sc-card"><span>اعمال پیشنهاد کیبورد اشتباه</span><kbd>Tab</kbd></div>
       </div>
-      <button id="edit-shortcuts" class="txt-btn" style="align-self:flex-start;font-size:11.5px;">تغییر یا تنظیم دلخواه میانبرها در مرورگر کروم ↗</button>
+      <button id="edit-shortcuts" class="txt-btn" style="align-self:flex-start;font-size:11.5px;">تغییر یا تنظیم دلخواه میانبرها در مرورگر ↗</button>
     </section>
 
     <section class="card">
-      <h2>🧪 تست زنده چیدمان کیبورد شما (تست کلید «پ» و بقیه کلیدها)</h2>
+      <h2>🧪 تست زنده چیدمان کیبورد شما</h2>
       <p style="font-size:12px;color:var(--muted);line-height:1.7;">
-        اینجا با کیبورد انگلیسی یک کلمه مثل <code>sghl</code> یا کلید <strong>پ</strong> لپ‌تاپت (<code>m</code> یا <code>\</code> یا <code>`</code>) رو تایپ کن تا خروجی دقیق چیدمان فعلی خودت رو ببینی. اگر حرفی اشتباه بود، توی تنظیمات پاپ‌آپ (⚙) چیدمان رو عوض کن یا مستقیم کلیدش رو کاستومایز کن!
+        با کیبورد انگلیسی اینجا تایپ کن (مثلاً <code>sghl</code> یا کلید <b>پ</b> لپ‌تاپت). اگر حرفی جابه‌جا بود، در تنظیمات پاپ‌آپ (⚙) چیدمان را عوض کن یا مستقیم کلیدش را کاستومایز کن!
       </p>
       <div class="test-box">
-        <input id="kb-test-in" placeholder="مثلاً تایپ کن: sghl lhkd یا \nv یا mnv" />
+        <input id="kb-test-in" placeholder="تایپ کن: sghl lhkd یا \nv یا mnv" />
         <div id="kb-test-out" class="test-out">خروجی تبدیل‌شده اینجا نمایش داده می‌شود...</div>
       </div>
     </section>
 
     <section class="card">
-      <h2>✨ راهنمای تمام ابزارها</h2>
+      <h2>✨ قابلیت‌های کلیدی نسخه ۲</h2>
       <div class="grid-2">
-        <div class="item">
-          <h3>راست‌چین هوشمند و بدون لگ</h3>
-          <p>متن‌ها را بلوک‌به‌بلوک راست‌چین می‌کند بدون اینکه سایدبار، منو یا کدها بهم بریزند. سایت‌های از قبل فارسی (مثل دیجی‌کالا) را خودکار تشخیص می‌دهد و فقط فونت را عوض می‌کند.</p>
-        </div>
-        <div class="item">
-          <h3>زوم تمام‌صفحه روی هر متن (Alt+Q)</h3>
-          <p>موس را روی هر کلمه، پاراگراف یا جواب طولانی AI نگه دارید (یا سلکت کنید) و <b>Alt+Q</b> بزنید تا فیت کل صفحه شود. دکمه‌های A+/A-، تغییر جهت و کپی تمیز هم دارد.</p>
-        </div>
-        <div class="item">
-          <h3>نوار کد (بستن، باز کردن و کپی)</h3>
-          <p>بالای بلوک‌های کد ۵ خط به بالا در AI Studio، ChatGPT و گیت‌هاب نوار اختصاصی با دکمه <b>بستن/باز کردن</b> و <b>کپی تک‌کلیک</b> اضافه می‌شود.</p>
-        </div>
-        <div class="item">
-          <h3>خط‌کش تمرکز و ابزارهای مطالعه</h3>
-          <p>خط‌کش نورانی همراه موس، حالت تمرکز Zen (محو کردن اطراف)، کاغذ گرم شب، خط پیشرفت مطالعه ۲px و اسلایدرهای سایز فونت و فاصله خطوط.</p>
-        </div>
-        <div class="item">
-          <h3>تبدیل خودکار تاریخ میلادی به شمسی</h3>
-          <p>فقط موس را روی تاریخ‌ها ببرید (بدون سلکت!): تاریخ کامل (<code>2026-11-27</code>)، بدون سال (<code>Nov 27</code>) و نسبی (<code>yesterday</code>، <code>3 days ago</code>).</p>
-        </div>
-        <div class="item">
-          <h3>حریم خصوصی فوری (Alt+B)</h3>
-          <p>کل متن‌ها، چت‌ها و تصاویر صفحه را فوری تار (Blur) می‌کند و فقط هر خطی که موس رویش ببرید موقتاً شفاف می‌شود.</p>
-        </div>
+        <div class="item"><h3>راست‌چین سخت‌گیرانه فقط فارسی</h3><p>فقط بلوک‌هایی که واقعاً فارسی هستند راست‌چین می‌شوند و متن‌های انگلیسی در صفحات دوزبانه (مثل AI Studio و ChatGPT) با قفل LTR کاملاً سالم می‌مانند.</p></div>
+        <div class="item"><h3>قفل فونت فقط روی فارسی</h3><p>حروف فارسی با وزیرمتن، استعداد یا ایران‌یکان نمایش داده می‌شوند در حالی که متن‌های انگلیسی فونت اصلی خود سایت را حفظ می‌کنند.</p></div>
+        <div class="item"><h3>۳ انیمیشن بلوکی ۶۰ فریم</h3><p>انتخاب بین <b>پرتو</b> (اسکن نوری)، <b>موج</b> (شناور) و <b>برق</b> (کشسان و سریع) با ۳ سرعت مختلف و بدون لگ.</p></div>
+        <div class="item"><h3>پالت دستورات سریع (Alt+K)</h3><p>وسط هر سایت Alt+K بزنید؛ هم می‌توانید هر ابزاری را جستجو و اجرا کنید و هم مستقیم تاریخ، ساعت (مثل 3:00 PM EST)، واحد یا متن sghl تبدیل و کپی کنید!</p></div>
+        <div class="item"><h3>ساعت تهران + تاریخ شمسی + ۴۲ واحد</h3><p>با بردن موس روی ساعت‌های جهانی (<code>EST/UTC/PST/CET</code>)، تاریخ‌ها (حتی با اعداد فارسی یا نسبی مثل <code>3 days ago</code>) و ۴۲+ واحد خارجی، معادل دقیق فارسی را ببینید.</p></div>
+        <div class="item"><h3>نوار کد، زوم Alt+Q و حریم خصوصی</h3><p>بستن/باز کردن و کپی کدهای بلند، زوم تمام‌صفحه روی ۱ کلمه تا ۱۰ بند، خط‌کش مطالعه و تار کردن فوری صفحه (Alt+B).</p></div>
       </div>
     </section>
 
     <section class="card">
-      <h2>📐 لیست ۴۲+ واحد خارجی پشتیبانی‌شده (فقط موس را رویش ببرید!)</h2>
+      <h2>📐 نمونه واحدها و ساعت‌های پشتیبانی‌شده</h2>
       <div class="unit-list">
+        <span class="pill">ساعت جهانی: 3:00 PM EST · 18:30 UTC · 10:00 AM PST · 14:00 CET</span>
         <span class="pill">دما: °F · Fahrenheit · Kelvin</span>
         <span class="pill">طول و قد: 6'2" · miles · nmi · yards · feet · inches · light-years</span>
-        <span class="pill">وزن: lbs · oz · troy oz (اونس طلا) · stone · carats · grains · US tons</span>
-        <span class="pill">حجم و آشپزی: gallons · quarts · pints · cups · fl oz · tbsp · tsp · barrels · cu ft</span>
+        <span class="pill">وزن: lbs · oz · troy oz · stone · carats · grains</span>
+        <span class="pill">آشپزی و حجم: gallons · quarts · pints · cups · fl oz · tbsp · tsp · barrels</span>
         <span class="pill">مساحت: sq ft · sq mi · sq yd · sq in · acres · hectares</span>
-        <span class="pill">سرعت و سوخت: mph · knots · fps · Mach · mpg (لیتر در ۱۰۰ کیلومتر)</span>
-        <span class="pill">فشار و انرژی: psi · atm · inHg · hp (اسب بخار) · BTU · ft-lb</span>
-        <span class="pill">اینترنت و داده: Gbps · Mbps · Kbps (تبدیل به MB/s) · TiB · GiB · MiB</span>
-        <span class="pill">اعداد فشرده: 450K · 2.4M · 1.5B</span>
+        <span class="pill">سرعت و سوخت: mph · knots · fps · Mach · mpg (لیتر/۱۰۰کم)</span>
+        <span class="pill">اینترنت و فشار: Gbps · Mbps · Kbps · GiB · psi · atm · hp · BTU</span>
       </div>
     </section>
 
-    <div class="foot-note" dir="ltr">Made with ❤️ by <strong>AI</strong> · PersiaWeb v1.1.0</div>
+    <div class="foot-note" dir="ltr">Made with ❤️ by <strong>AI</strong> · PersiaWeb v2.0.0</div>
   </main>
 
   <script src="help.js"></script>

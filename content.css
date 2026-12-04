@@ -1,17 +1,24 @@
 :root {
   --pw-speed: 1;
   --pw-accent: #2dd4bf;
+  --pw-accent-2: #34d399;
   --pw-font-stack: "Vazirmatn", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
 
 /* =========================================================
-   راست‌چین بلوک‌به‌بلوک پیشرفته بدون تخریب چیدمان
+   راست‌چین دقیق فقط برای بلوک‌های فارسی + عایق LTR برای انگلیسی‌ها
    ========================================================= */
 html.pw-active [data-pw-rtl="1"],
 .pw-rtl-block {
   direction: rtl !important;
   unicode-bidi: isolate !important;
   text-align: right !important;
+}
+
+html.pw-active [data-pw-ltr="1"] {
+  direction: ltr !important;
+  unicode-bidi: isolate !important;
+  text-align: left !important;
 }
 
 html.pw-active :is(pre, code, kbd, samp, var, ms-code-block, ms-code-block *) {
@@ -37,7 +44,7 @@ html.pw-active table.pw-rtl-table {
   text-align: right !important;
 }
 
-html.pw-active table.pw-rtl-table :is(th, td) {
+html.pw-active table.pw-rtl-table :is(th, td):not([data-pw-ltr="1"]) {
   text-align: right !important;
   unicode-bidi: isolate !important;
 }
@@ -49,19 +56,9 @@ html.pw-active blockquote[data-pw-rtl="1"] {
   padding-right: 1em !important;
 }
 
-html.pw-font-enabled .pw-font-target {
+/* اعمال فونت فقط روی بلوک‌های متنی امن */
+html.pw-font-enabled.pw-font-all .pw-font-target {
   font-family: var(--pw-font-stack) !important;
-}
-
-html.pw-font-enabled .pw-font-target :is(
-  code, pre, kbd, samp, tt,
-  .fa, .fas, .far, .fab, .fal, .fad, [class*="fa-"],
-  .material-icons, .material-icons-outlined, .material-icons-round,
-  .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp,
-  .mat-icon, .google-symbols,
-  .glyphicon, .codicon, .bi, [class*="bi-"], .ri, [class*="ri-"]
-) {
-  font-family: revert !important;
 }
 
 html.pw-lh-active [data-pw-rtl="1"],
@@ -198,28 +195,71 @@ html.pw-blur-active :is(
 }
 
 /* =========================================================
-   ترنزیشن «پرتو» بلوک‌به‌بلوک (جذاب و ۶۰ فریم بدون drop-shadow!)
+   ۳ انیمیشن GPU-Only (فقط transform + opacity)
    ========================================================= */
 .pw-anim-parto {
-  will-change: clip-path, transform, opacity;
-  animation: pwPartoBlock calc(0.62s * var(--pw-speed, 1)) cubic-bezier(0.22, 0.9, 0.28, 1) var(--pw-delay, 0ms) both !important;
+  transform-origin: right center !important;
+  animation: pwParto3D calc(0.62s * var(--pw-speed, 1)) cubic-bezier(0.2, 0.95, 0.28, 1.08) var(--pw-delay, 0ms) both !important;
 }
 
-@keyframes pwPartoBlock {
+@keyframes pwParto3D {
   0% {
-    opacity: 0.25;
-    clip-path: inset(0 0 0 100%);
-    transform: translate3d(14px, 0, 0);
+    opacity: 0;
+    transform: perspective(750px) rotateY(24deg) translate3d(42px, 0, 0) scale(0.95);
   }
-  68% {
+  62% {
     opacity: 1;
-    clip-path: inset(0 0 0 0%);
-    transform: translate3d(-2px, 0, 0);
+    transform: perspective(750px) rotateY(-4deg) translate3d(-4px, 0, 0) scale(1.012);
   }
   100% {
     opacity: 1;
-    clip-path: inset(0 0 0 0%);
-    transform: translate3d(0, 0, 0);
+    transform: perspective(750px) rotateY(0deg) translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.pw-anim-mowj {
+  transform-origin: center center !important;
+  animation: pwMowjSilk calc(0.68s * var(--pw-speed, 1)) cubic-bezier(0.22, 1.12, 0.36, 1) var(--pw-delay, 0ms) both !important;
+}
+
+@keyframes pwMowjSilk {
+  0% {
+    opacity: 0;
+    transform: translate3d(-46px, 24px, 0) scale(0.92) rotateZ(-1.4deg);
+  }
+  56% {
+    opacity: 1;
+    transform: translate3d(8px, -4px, 0) scale(1.018) rotateZ(0.4deg);
+  }
+  80% {
+    transform: translate3d(-2px, 1px, 0) scale(0.996) rotateZ(-0.1deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1) rotateZ(0deg);
+  }
+}
+
+.pw-anim-bargh {
+  transform-origin: right center !important;
+  animation: pwBarghWhip calc(0.54s * var(--pw-speed, 1)) cubic-bezier(0.22, 1.32, 0.36, 1) var(--pw-delay, 0ms) both !important;
+}
+
+@keyframes pwBarghWhip {
+  0% {
+    opacity: 0;
+    transform: translate3d(-66px, 0, 0) skewX(-16deg) scaleX(1.08);
+  }
+  52% {
+    opacity: 1;
+    transform: translate3d(11px, 0, 0) skewX(5deg) scaleX(0.97);
+  }
+  76% {
+    transform: translate3d(-4px, 0, 0) skewX(-1.4deg) scaleX(1.01);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) skewX(0deg) scaleX(1);
   }
 }
 

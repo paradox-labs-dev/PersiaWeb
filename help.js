@@ -10,7 +10,8 @@ const KB_PRESETS = {
     q: "ض", w: "ص", e: "ث", r: "ق", t: "ف", y: "غ", u: "ع", i: "ه", o: "خ", p: "ح", "[": "ج", "]": "چ", "\\": "پ",
     a: "ش", s: "س", d: "ی", f: "ب", g: "ل", h: "ا", j: "ت", k: "ن", l: "م", ";": "ک", "'": "گ",
     z: "ظ", x: "ط", c: "ز", v: "ر", b: "ذ", n: "د", m: "ئ", ",": "و",
-    H: "آ", C: "ژ", "?": "؟"
+    Q: "ً", W: "ٌ", E: "ٍ", T: "،", Y: "؛", A: "َ", S: "ُ", D: "ِ", F: "ّ", G: "ۀ",
+    H: "آ", J: "ـ", K: "«", L: "»", C: "ژ", V: "ؤ", B: "إ", N: "أ", M: "ء", "?": "؟"
   },
   "mac-legacy": {
     "`": "پ", q: "ض", w: "ص", e: "ث", r: "ق", t: "ف", y: "غ", u: "ع", i: "ه", o: "خ", p: "ح", "[": "ج", "]": "چ",
@@ -20,7 +21,14 @@ const KB_PRESETS = {
   }
 };
 
-const FONT_FAMILIES = { vazirmatn: "Vazirmatn", estedad: "Estedad", iranyekan: "IRANYekan" };
+const FONT_FAMILIES = {
+  vazirmatn: "Vazirmatn",
+  estedad: "Estedad",
+  iranyekan: "IRANYekan"
+};
+
+let activeKeyMap = { ...KB_PRESETS["win-standard"] };
+const loadedFonts = new Set();
 
 function b64ToBytes(b64) {
   const bin = atob(b64);
@@ -29,43 +37,75 @@ function b64ToBytes(b64) {
   return bytes;
 }
 
-async function initHelp() {
-  const saved = await chrome.storage.local.get(["pw_theme", "pw_fontFamily", "pw_kbLayout", "pw_kbCustom"]);
-  const theme = saved.pw_theme || "persian-night";
-  const fontKey = saved.pw_fontFamily || "vazirmatn";
-  const kbLayout = saved.pw_kbLayout || "win-standard";
-  const kbCustom = saved.pw_kbCustom || {};
-
-  document.documentElement.dataset.theme = theme;
+function loadFont(fontKey) {
   const fam = FONT_FAMILIES[fontKey] || "Vazirmatn";
   document.documentElement.style.setProperty("--ui-font", `"${fam}", "Vazirmatn", Tahoma, sans-serif`);
+  if (loadedFonts.has(fontKey)) return;
+  loadedFonts.add(fontKey);
 
   chrome.runtime.sendMessage({ type: "GET_FONT_FACES", fontKey }, async (resp) => {
-    if (!chrome.runtime.lastError && resp?.ok && Array.isArray(resp.faces)) {
-      await Promise.allSettled(
-        resp.faces.map(async (f) => {
-          const desc = { weight: f.weight || "400", style: "normal", display: "swap" };
-          if (f.unicodeRange) desc.unicodeRange = f.unicodeRange;
-          const face = new FontFace(fam, b64ToBytes(f.base64), desc);
-          await face.load();
-          document.fonts.add(face);
-        })
-      );
+    if (chrome.runtime.lastError || !resp?.ok || !Array.isArray(resp.faces)) return;
+    await Promise.allSettled(
+      resp.faces.map(async (f) => {
+        const desc = { weight: f.weight || "400", style: "normal", display: "swap" };
+        if (f.unicodeRange) desc.unicodeRange = f.unicodeRange;
+        const face = new FontFace(fam, b64ToBytes(f.base64), desc);
+        await face.load();
+        document.fonts.add(face);
+      })
+    );
+  });
+}
+
+function rebuildActiveKeyMap(kbLayout, kbCustom) {
+  const base = KB_PRESETS[kbLayout] || KB_PRESETS["win-standard"];
+  activeKeyMap = { ...base, ...(kbCustom && typeof kbCustom === "object" ? kbCustom : {}) };
+}
+
+function convertSample(text) {
+  return Array.from(text).map((c) => activeKeyMap[c] ?? activeKeyMap[c.toLowerCase()] ?? c).join("");
+}
+
+async function initHelp() {
+  const input = document.getElementById("kb-test-in");
+  const out = document.getElementById("kb-test-out");
+  const editBtn = document.getElementById("edit-shortcuts");
+
+  const renderOutput = () => {
+    const v = input.value;
+    if (!v) {
+      out.textContent = "خروجی تبدیل‌شده اینجا نمایش داده می‌شود...";
+      return;
+    }
+    out.textContent = convertSample(v);
+  };
+
+  const applySaved = (saved) => {
+    const theme = saved.pw_theme || "persian-night";
+    const fontKey = saved.pw_fontFamily || "vazirmatn";
+    document.documentElement.dataset.theme = theme;
+    loadFont(fontKey);
+    rebuildActiveKeyMap(saved.pw_kbLayout || "win-standard", saved.pw_kbCustom || {});
+    renderOutput();
+  };
+
+  const initial = await chrome.storage.local.get(["pw_theme", "pw_fontFamily", "pw_kbLayout", "pw_kbCustom"]);
+  applySaved(initial);
+
+  // هماهنگی لحظه‌ای اگر کاربر در پاپ‌آپ تم، فونت یا کلید کیبورد را عوض کند
+  chrome.storage.onChanged.addListener(async (changes, area) => {
+    if (area !== "local") return;
+    if (changes.pw_theme || changes.pw_fontFamily || changes.pw_kbLayout || changes.pw_kbCustom) {
+      const updated = await chrome.storage.local.get(["pw_theme", "pw_fontFamily", "pw_kbLayout", "pw_kbCustom"]);
+      applySaved(updated);
     }
   });
 
-  const activeMap = { ...(KB_PRESETS[kbLayout] || KB_PRESETS["win-standard"]), ...kbCustom };
-  const input = document.getElementById("kb-test-in");
-  const out = document.getElementById("kb-test-out");
+  input.addEventListener("input", renderOutput);
 
-  input.addEventListener("input", () => {
-    const v = input.value;
-    if (!v) { out.textContent = "خروجی تبدیل‌شده اینجا نمایش داده می‌شود..."; return; }
-    out.textContent = Array.from(v).map((c) => activeMap[c] ?? activeMap[c.toLowerCase()] ?? c).join("");
-  });
-
-  document.getElementById("edit-shortcuts").addEventListener("click", () => {
-    chrome.tabs.create({ url: "chrome://extensions/shortcuts" });
+  editBtn.addEventListener("click", () => {
+    const isEdge = navigator.userAgent.includes("Edg/");
+    chrome.tabs.create({ url: isEdge ? "edge://extensions/shortcuts" : "chrome://extensions/shortcuts" });
   });
 }
 

@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "پرشیا وب | PersiaWeb",
-  "version": "1.1.1",
-  "description": "دستیار هوشمند وب فارسی — راست‌چین دقیق و بدون لگ برای Google AI Studio و کل وب، فونت‌های آنلاین وزیرمتن/استعداد/ایران‌یکان، ترنزیشن پرتو، زوم تمام‌صفحه (Alt+Q)، بیش از ۴۲ واحد، کیبورد قابل شخصی‌سازی و راهنمای کامل. Made with ❤️ by AI.",
+  "version": "2.0.0",
+  "description": "دستیار هوشمند وب فارسی — راست‌چین دقیق فقط برای فارسی بدون خراب شدن آیکون‌های AI Studio، حافظه خودکار هر سایت، ۳ انیمیشن بدون لگ (پرتو/موج/برق)، قفل فونت فارسی، پالت Alt+K، زوم Alt+Q، ساعت تهران و ۴۲+ واحد. Made with ❤️ by AI.",
   "icons": {
     "16": "icons/icon16.png",
     "32": "icons/icon32.png",
@@ -16,6 +16,7 @@
     "contextMenus"
   ],
   "host_permissions": [
+    "https://api.github.com/*",
     "https://raw.githubusercontent.com/*",
     "https://cdn.jsdelivr.net/*",
     "https://fonts.googleapis.com/*",
@@ -24,7 +25,6 @@
   "web_accessible_resources": [
     {
       "resources": [
-        "fonts/*",
         "logo.jpeg",
         "icons/*"
       ],

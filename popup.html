@@ -9,7 +9,6 @@
 <body>
   <div class="ambient"></div>
   <div class="app">
-    <!-- هدر فوق‌مینیمال -->
     <header class="top">
       <div class="brand">
         <div class="logo-wrap">
@@ -20,13 +19,13 @@
           <div class="brand-row">
             <h1>پرشیا وب</h1>
             <span id="ai-pill" class="ai-pill hidden">AI</span>
+            <button id="update-pill" class="update-pill hidden" title="نسخه جدید روی گیت‌هاب آماده است">آپدیت ↗</button>
           </div>
           <span id="theme-name" class="brand-sub">تم شب پارسی</span>
         </div>
       </div>
 
       <div class="top-actions">
-        <!-- نشانه‌گر دستی -->
         <button id="sniper-btn" class="ic-btn" title="نشانه‌گر دستی (Alt+S)">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
             <circle cx="12" cy="12" r="7" />
@@ -34,7 +33,6 @@
           </svg>
         </button>
 
-        <!-- تمرکز مطالعه -->
         <button id="zen-btn" class="ic-btn" title="تمرکز مطالعه (Alt+Z)">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
@@ -42,15 +40,13 @@
           </svg>
         </button>
 
-        <!-- حریم خصوصی فوری -->
-        <button id="blur-btn" class="ic-btn" title="حریم خصوصی / تار کردن (Alt+B)">
+        <button id="blur-btn" class="ic-btn" title="حریم خصوصی فوری (Alt+B)">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 3l7 3v5c0 4.5-3 8.4-7 10-4-1.6-7-5.5-7-10V6l7-3Z" />
             <path d="M9.5 12l1.8 1.8L15 10" />
           </svg>
         </button>
 
-        <!-- راهنمای کامل -->
         <button id="help-btn" class="ic-btn" title="راهنمای کامل و تست کیبورد">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="9" />
@@ -59,7 +55,6 @@
           </svg>
         </button>
 
-        <!-- تنظیمات -->
         <button id="settings-btn" class="ic-btn" title="تنظیمات و ابزارهای هوشمند">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
             <path d="M4 7h16M4 17h16" />
@@ -70,13 +65,11 @@
       </div>
     </header>
 
-    <!-- دکمه واحد: راست‌چین + تغییر فونت + پرتو خودکار -->
     <button id="toggle-rtl-btn" class="hero-btn">
       <span id="toggle-rtl-text">راست‌چین + وزیرمتن</span>
       <kbd>Alt+R</kbd>
     </button>
 
-    <!-- انتخاب سریع ۳ فونت آنلاین -->
     <div class="font-bar" title="انتخاب فونت فارسی">
       <button class="font-btn active" data-font="vazirmatn">وزیرمتن</button>
       <button class="font-btn" data-font="estedad">استعداد</button>
@@ -85,21 +78,25 @@
 
     <div id="page-warning" class="warn hidden"></div>
 
-    <!-- کشوی تنظیمات -->
     <section id="drawer" class="drawer hidden">
+      <div class="mini-seg" title="انتخاب انیمیشن بدون لگ">
+        <button class="anim-btn active" data-anim="parto">✨ پرتو</button>
+        <button class="anim-btn" data-anim="mowj">🌊 موج</button>
+        <button class="anim-btn" data-anim="bargh">⚡ برق</button>
+      </div>
+
       <div class="seg-line">
         <div class="mini-seg">
-          <button class="seg-btn active" data-mode="smart">هوشمند</button>
+          <button class="seg-btn active" data-mode="smart">فقط فارسی</button>
           <button class="seg-btn" data-mode="all">همه متن</button>
         </div>
-        <div class="mini-seg" title="سرعت پرتو">
+        <div class="mini-seg" title="سرعت انیمیشن">
           <button class="spd-btn" data-speed="slow">آرام</button>
           <button class="spd-btn active" data-speed="normal">عادی</button>
           <button class="spd-btn" data-speed="fast">توربو</button>
         </div>
       </div>
 
-      <!-- اسلایدرها -->
       <div class="sliders">
         <div class="sl">
           <span class="sl-t">سایز فونت</span>
@@ -113,7 +110,6 @@
         </div>
       </div>
 
-      <!-- کاستومایز کامل کیبورد فارسی (برای لپ‌تاپ‌های مختلف) -->
       <div class="kb-box">
         <div class="box-head">
           <span>چیدمان و کاستومایز کیبورد</span>
@@ -124,7 +120,7 @@
           <button class="kb-btn" data-kb="win-legacy">قدیمی (\=پ)</button>
           <button class="kb-btn" data-kb="mac-legacy">مک (`=پ)</button>
         </div>
-        <div class="kb-custom-grid" title="کلید انگلیسی معادل هر حرف فارسی را در لپ‌تاپ خود وارد کنید">
+        <div class="kb-custom-grid">
           <label class="kb-cell"><span>پ</span><input id="kb-pe" maxlength="1" dir="ltr" /></label>
           <label class="kb-cell"><span>ئ</span><input id="kb-ye" maxlength="1" dir="ltr" /></label>
           <label class="kb-cell"><span>ژ</span><input id="kb-zh" maxlength="1" dir="ltr" /></label>
@@ -135,25 +131,25 @@
         <input id="kb-extra" class="kb-extra" dir="ltr" placeholder="کلیدهای دلخواه بیشتر (مثلاً: \=پ , z=ظ)" />
       </div>
 
-      <!-- چیپ‌های ۲ ستونه -->
       <div class="chip-grid">
-        <label class="chip"><input type="checkbox" id="code-toggle" checked /><span>نوار کد (بستن/کپی)</span></label>
-        <label class="chip"><input type="checkbox" id="ruler-toggle" /><span>خط‌کش مطالعه</span></label>
-        <label class="chip"><input type="checkbox" id="parto-toggle" checked /><span>ترنزیشن پرتو</span></label>
-        <label class="chip"><input type="checkbox" id="keysuggest-toggle" checked /><span>پیشنهاد کیبورد</span></label>
-        <label class="chip"><input type="checkbox" id="bubble-toggle" checked /><span>نوار هوشمند متن</span></label>
+        <label class="chip"><input type="checkbox" id="remember-toggle" checked /><span>حافظه خودکار سایت</span></label>
+        <label class="chip"><input type="checkbox" id="fa-font-toggle" checked /><span>فونت فقط فارسی</span></label>
+        <label class="chip"><input type="checkbox" id="anim-toggle" checked /><span>انیمیشن فعال</span></label>
+        <label class="chip"><input type="checkbox" id="tz-toggle" checked /><span>ساعت تهران</span></label>
         <label class="chip"><input type="checkbox" id="jalali-toggle" checked /><span>تاریخ شمسی</span></label>
         <label class="chip"><input type="checkbox" id="unit-hover-toggle" checked /><span>۴۲+ واحد خارجی</span></label>
+        <label class="chip"><input type="checkbox" id="code-toggle" checked /><span>نوار کد (بستن/کپی)</span></label>
+        <label class="chip"><input type="checkbox" id="ruler-toggle" /><span>خط‌کش مطالعه</span></label>
+        <label class="chip"><input type="checkbox" id="keysuggest-toggle" checked /><span>پیشنهاد کیبورد</span></label>
+        <label class="chip"><input type="checkbox" id="bubble-toggle" checked /><span>نوار هوشمند متن</span></label>
         <label class="chip"><input type="checkbox" id="bar-toggle" /><span>خط مطالعه ۲px</span></label>
         <label class="chip"><input type="checkbox" id="warm-toggle" /><span>کاغذ گرم شب</span></label>
         <label class="chip"><input type="checkbox" id="composer-toggle" checked /><span>تایپ ترکیبی</span></label>
         <label class="chip"><input type="checkbox" id="ai-toggle" checked /><span>AI Booster</span></label>
         <label class="chip"><input type="checkbox" id="arabic-toggle" /><span>اصلاح ي/ك</span></label>
         <label class="chip"><input type="checkbox" id="digits-toggle" /><span>اعداد فارسی</span></label>
-        <label class="chip"><input type="checkbox" id="profile-toggle" /><span>پروفایل سایت</span></label>
       </div>
 
-      <!-- جدول شفاف همه میانبرها -->
       <div class="shortcuts-box">
         <div class="box-head">
           <span>میانبرهای کیبورد</span>
@@ -161,21 +157,21 @@
         </div>
         <div class="sc-grid">
           <div class="sc-row"><span>راست‌چین و فونت</span><kbd>Alt+R</kbd></div>
+          <div class="sc-row"><span>پالت دستورات</span><kbd>Alt+K</kbd></div>
           <div class="sc-row"><span>زوم تمام‌صفحه</span><kbd>Alt+Q</kbd></div>
           <div class="sc-row"><span>نشانه‌گر دستی</span><kbd>Alt+S</kbd></div>
           <div class="sc-row"><span>تمرکز مطالعه</span><kbd>Alt+Z</kbd></div>
           <div class="sc-row"><span>حریم خصوصی</span><kbd>Alt+B</kbd></div>
-          <div class="sc-row"><span>اصلاح کیبورد</span><kbd>Tab</kbd></div>
         </div>
       </div>
 
       <div class="drawer-foot">
+        <button id="reset-site-btn" class="txt-btn">پاک‌کردن حافظه این سایت</button>
         <button id="reset-sliders-btn" class="txt-btn">بازنشانی فونت</button>
-        <button id="open-help-link" class="txt-btn">باز کردن راهنمای کامل ↗</button>
+        <button id="open-help-link" class="txt-btn">راهنما ↗</button>
       </div>
     </section>
 
-    <!-- فوتر: امضا + ۵ تم اتمسفریک -->
     <footer class="foot">
       <span class="sig" dir="ltr">Made with ❤️ by <strong>AI</strong></span>
       <div class="themes" title="انتخاب تم">
