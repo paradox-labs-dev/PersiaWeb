@@ -56,7 +56,6 @@ html.pw-active blockquote[data-pw-rtl="1"] {
   padding-right: 1em !important;
 }
 
-/* اعمال فونت فقط روی بلوک‌های متنی امن */
 html.pw-font-enabled.pw-font-all .pw-font-target {
   font-family: var(--pw-font-stack) !important;
 }
@@ -195,71 +194,71 @@ html.pw-blur-active :is(
 }
 
 /* =========================================================
-   ۳ انیمیشن GPU-Only (فقط transform + opacity)
+   ۳ انیمیشن کلاسیک بدون لگ (حذف text-shadow و filter سنگین)
    ========================================================= */
 .pw-anim-parto {
-  transform-origin: right center !important;
-  animation: pwParto3D calc(0.62s * var(--pw-speed, 1)) cubic-bezier(0.2, 0.95, 0.28, 1.08) var(--pw-delay, 0ms) both !important;
+  will-change: clip-path, transform, opacity;
+  animation: pwPartoClassic calc(0.58s * var(--pw-speed, 1)) cubic-bezier(0.22, 0.9, 0.28, 1) var(--pw-delay, 0ms) both !important;
 }
 
-@keyframes pwParto3D {
+@keyframes pwPartoClassic {
   0% {
-    opacity: 0;
-    transform: perspective(750px) rotateY(24deg) translate3d(42px, 0, 0) scale(0.95);
+    opacity: 0.22;
+    clip-path: inset(0 0 0 100%);
+    transform: translate3d(14px, 0, 0);
   }
-  62% {
+  68% {
     opacity: 1;
-    transform: perspective(750px) rotateY(-4deg) translate3d(-4px, 0, 0) scale(1.012);
+    clip-path: inset(0 0 0 0%);
+    transform: translate3d(-2px, 0, 0);
   }
   100% {
     opacity: 1;
-    transform: perspective(750px) rotateY(0deg) translate3d(0, 0, 0) scale(1);
+    clip-path: inset(0 0 0 0%);
+    transform: translate3d(0, 0, 0);
   }
 }
 
 .pw-anim-mowj {
-  transform-origin: center center !important;
-  animation: pwMowjSilk calc(0.68s * var(--pw-speed, 1)) cubic-bezier(0.22, 1.12, 0.36, 1) var(--pw-delay, 0ms) both !important;
+  will-change: transform, opacity;
+  animation: pwMowjClassic calc(0.62s * var(--pw-speed, 1)) cubic-bezier(0.16, 1, 0.3, 1) var(--pw-delay, 0ms) both !important;
 }
 
-@keyframes pwMowjSilk {
+@keyframes pwMowjClassic {
   0% {
     opacity: 0;
-    transform: translate3d(-46px, 24px, 0) scale(0.92) rotateZ(-1.4deg);
+    transform: translate3d(-18px, 16px, 0) scale(0.97);
   }
-  56% {
+  65% {
     opacity: 1;
-    transform: translate3d(8px, -4px, 0) scale(1.018) rotateZ(0.4deg);
-  }
-  80% {
-    transform: translate3d(-2px, 1px, 0) scale(0.996) rotateZ(-0.1deg);
+    transform: translate3d(3px, -1px, 0) scale(1.005);
   }
   100% {
     opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1) rotateZ(0deg);
+    transform: translate3d(0, 0, 0) scale(1);
   }
 }
 
 .pw-anim-bargh {
-  transform-origin: right center !important;
-  animation: pwBarghWhip calc(0.54s * var(--pw-speed, 1)) cubic-bezier(0.22, 1.32, 0.36, 1) var(--pw-delay, 0ms) both !important;
+  will-change: transform, opacity;
+  animation: pwBarghClassic calc(0.50s * var(--pw-speed, 1)) cubic-bezier(0.22, 1.28, 0.36, 1) var(--pw-delay, 0ms) both !important;
 }
 
-@keyframes pwBarghWhip {
+@keyframes pwBarghClassic {
   0% {
-    opacity: 0;
-    transform: translate3d(-66px, 0, 0) skewX(-16deg) scaleX(1.08);
+    opacity: 0.15;
+    transform: translate3d(-32px, 0, 0) skewX(-8deg);
   }
-  52% {
+  58% {
     opacity: 1;
-    transform: translate3d(11px, 0, 0) skewX(5deg) scaleX(0.97);
+    transform: translate3d(6px, 0, 0) skewX(2deg);
   }
-  76% {
-    transform: translate3d(-4px, 0, 0) skewX(-1.4deg) scaleX(1.01);
+  82% {
+    transform: translate3d(-2px, 0, 0) skewX(-0.5deg);
   }
   100% {
     opacity: 1;
-    transform: translate3d(0, 0, 0) skewX(0deg) scaleX(1);
+    transform: translate3d(0, 0, 0) skewX(0deg);
   }
 }
 

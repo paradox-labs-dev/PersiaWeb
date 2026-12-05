@@ -35,12 +35,10 @@ const ui = {
   fsLabel: document.getElementById("fs-label"),
   lhSlider: document.getElementById("lh-slider"),
   lhLabel: document.getElementById("lh-label"),
-  resetSiteBtn: document.getElementById("reset-site-btn"),
   resetSlidersBtn: document.getElementById("reset-sliders-btn"),
   openShortcutsBtn: document.getElementById("open-shortcuts-btn"),
   openHelpLink: document.getElementById("open-help-link"),
 
-  rememberToggle: document.getElementById("remember-toggle"),
   faFontToggle: document.getElementById("fa-font-toggle"),
   animToggle: document.getElementById("anim-toggle"),
   tzToggle: document.getElementById("tz-toggle"),
@@ -55,7 +53,8 @@ const ui = {
   composerToggle: document.getElementById("composer-toggle"),
   aiToggle: document.getElementById("ai-toggle"),
   arabicToggle: document.getElementById("arabic-toggle"),
-  digitsToggle: document.getElementById("digits-toggle")
+  digitsToggle: document.getElementById("digits-toggle"),
+  profileToggle: document.getElementById("profile-toggle")
 };
 
 let currentTab = null;
@@ -95,7 +94,6 @@ const config = {
   theme: "persian-night",
   kbLayout: "win-standard",
   kbCustom: {},
-  autoRemember: true,
   codeCollapse: true,
   readingRuler: false,
   readingBar: false,
@@ -112,7 +110,8 @@ const config = {
   fontScale: 100,
   lineHeight: 0,
   polishArabic: false,
-  polishDigits: false
+  polishDigits: false,
+  siteProfile: false
 };
 
 const toFaNum = (n) => new Intl.NumberFormat("fa-IR").format(n);
@@ -228,7 +227,7 @@ function syncUI() {
   ui.liveDot.classList.toggle("on", config.enabled);
   ui.toggleBtn.classList.toggle("active", config.enabled);
   const fLabel = FONT_META[config.fontFamily]?.label || "وزیرمتن";
-  ui.toggleText.textContent = config.enabled ? "فعال (ذخیره برای این سایت)" : `راست‌چین + ${fLabel}`;
+  ui.toggleText.textContent = config.enabled ? "فعال (کلیک برای بازگشت)" : `راست‌چین + ${fLabel}`;
 
   ui.sniperBtn.classList.toggle("active", sniperActive);
   ui.zenBtn.classList.toggle("active", config.zenMode);
@@ -248,7 +247,6 @@ function syncUI() {
     ? String(config.lineHeight).replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[d])
     : "خودکار";
 
-  ui.rememberToggle.checked = config.autoRemember;
   ui.faFontToggle.checked = config.persianOnlyFont;
   ui.animToggle.checked = config.animEnabled;
   ui.tzToggle.checked = config.timezoneHover;
@@ -264,6 +262,7 @@ function syncUI() {
   ui.aiToggle.checked = config.aiBoost;
   ui.arabicToggle.checked = config.polishArabic;
   ui.digitsToggle.checked = config.polishDigits;
+  ui.profileToggle.checked = config.siteProfile;
 }
 
 async function savePreferences() {
@@ -277,7 +276,6 @@ async function savePreferences() {
     pw_theme: config.theme,
     pw_kbLayout: config.kbLayout,
     pw_kbCustom: config.kbCustom,
-    pw_autoRemember: config.autoRemember,
     pw_codeCollapse: config.codeCollapse,
     pw_readingRuler: config.readingRuler,
     pw_readingBar: config.readingBar,
@@ -295,24 +293,28 @@ async function savePreferences() {
     pw_polishDigits: config.polishDigits
   };
 
-  if (currentHost && config.autoRemember) {
+  if (currentHost) {
     const stored = await chrome.storage.local.get("pw_siteProfiles");
     const profiles = stored.pw_siteProfiles || {};
-    profiles[currentHost] = {
-      enabled: config.enabled,
-      fontFamily: config.fontFamily,
-      persianOnlyFont: config.persianOnlyFont,
-      mode: config.mode,
-      fontScale: config.fontScale,
-      lineHeight: config.lineHeight,
-      zenMode: config.zenMode,
-      warmPaper: config.warmPaper,
-      readingBar: config.readingBar,
-      readingRuler: config.readingRuler,
-      codeCollapse: config.codeCollapse,
-      polishArabic: config.polishArabic,
-      polishDigits: config.polishDigits
-    };
+    if (config.siteProfile) {
+      profiles[currentHost] = {
+        enabled: config.enabled,
+        fontFamily: config.fontFamily,
+        persianOnlyFont: config.persianOnlyFont,
+        mode: config.mode,
+        fontScale: config.fontScale,
+        lineHeight: config.lineHeight,
+        zenMode: config.zenMode,
+        warmPaper: config.warmPaper,
+        readingBar: config.readingBar,
+        readingRuler: config.readingRuler,
+        codeCollapse: config.codeCollapse,
+        polishArabic: config.polishArabic,
+        polishDigits: config.polishDigits
+      };
+    } else {
+      delete profiles[currentHost];
+    }
     payload.pw_siteProfiles = profiles;
   }
 
@@ -333,24 +335,6 @@ ui.updatePill.addEventListener("click", () => chrome.tabs.create({ url: latestRe
 ui.openShortcutsBtn.addEventListener("click", () => {
   const isEdge = navigator.userAgent.includes("Edg/");
   chrome.tabs.create({ url: isEdge ? "edge://extensions/shortcuts" : "chrome://extensions/shortcuts" });
-});
-
-ui.resetSiteBtn.addEventListener("click", async () => {
-  if (currentHost) {
-    const stored = await chrome.storage.local.get("pw_siteProfiles");
-    const profiles = stored.pw_siteProfiles || {};
-    delete profiles[currentHost];
-    await chrome.storage.local.set({ pw_siteProfiles: profiles });
-  }
-  config.enabled = false;
-  config.fontScale = 100;
-  config.lineHeight = 0;
-  config.zenMode = false;
-  config.warmPaper = false;
-  config.readingRuler = false;
-  config.readingBar = false;
-  syncUI();
-  await sendToTab({ type: "RESET_SITE_PROFILE" });
 });
 
 ui.settingsBtn.addEventListener("click", () => {
@@ -408,7 +392,6 @@ ui.fsSlider.addEventListener("input", () => { config.fontScale = Number(ui.fsSli
 ui.lhSlider.addEventListener("input", () => { const v = Number(ui.lhSlider.value); config.lineHeight = v > 0 && v < 1.3 ? 1.4 : v; if (!config.enabled) config.enabled = true; pushConfig(); });
 ui.resetSlidersBtn.addEventListener("click", () => { config.fontScale = 100; config.lineHeight = 0; pushConfig(); });
 
-ui.rememberToggle.addEventListener("change", () => { config.autoRemember = ui.rememberToggle.checked; pushConfig(); });
 ui.faFontToggle.addEventListener("change", () => { config.persianOnlyFont = ui.faFontToggle.checked; pushConfig(); });
 ui.animToggle.addEventListener("change", () => { config.animEnabled = ui.animToggle.checked; pushConfig(); });
 ui.tzToggle.addEventListener("change", () => { config.timezoneHover = ui.tzToggle.checked; pushConfig(); });
@@ -424,6 +407,7 @@ ui.composerToggle.addEventListener("change", () => { config.smartComposer = ui.c
 ui.aiToggle.addEventListener("change", () => { config.aiBoost = ui.aiToggle.checked; pushConfig(); });
 ui.arabicToggle.addEventListener("change", () => { config.polishArabic = ui.arabicToggle.checked; if (config.polishArabic && !config.enabled) config.enabled = true; pushConfig(); });
 ui.digitsToggle.addEventListener("change", () => { config.polishDigits = ui.digitsToggle.checked; if (config.polishDigits && !config.enabled) config.enabled = true; pushConfig(); });
+ui.profileToggle.addEventListener("change", () => { config.siteProfile = ui.profileToggle.checked; if (config.siteProfile && !config.enabled) config.enabled = true; pushConfig({ forceAnimate: config.siteProfile, userInitiated: true }); });
 
 async function init() {
   loadPopupFont("vazirmatn");
@@ -434,7 +418,7 @@ async function init() {
 
   const saved = await chrome.storage.local.get([
     "pw_fontFamily", "pw_persianOnlyFont", "pw_mode", "pw_animEnabled", "pw_animType",
-    "pw_animSpeed", "pw_theme", "pw_kbLayout", "pw_kbCustom", "pw_autoRemember",
+    "pw_animSpeed", "pw_theme", "pw_kbLayout", "pw_kbCustom",
     "pw_codeCollapse", "pw_readingRuler", "pw_readingBar", "pw_warmPaper",
     "pw_keySuggest", "pw_smartBubble", "pw_jalaliHover", "pw_timezoneHover",
     "pw_unitHover", "pw_smartComposer", "pw_aiBoost", "pw_fontScale",
@@ -444,7 +428,6 @@ async function init() {
   const copyBool = (k, sk) => { if (typeof saved[sk] === "boolean") config[k] = saved[sk]; };
   copyBool("persianOnlyFont", "pw_persianOnlyFont");
   copyBool("animEnabled", "pw_animEnabled");
-  copyBool("autoRemember", "pw_autoRemember");
   copyBool("codeCollapse", "pw_codeCollapse");
   copyBool("readingRuler", "pw_readingRuler");
   copyBool("readingBar", "pw_readingBar");
@@ -476,9 +459,7 @@ async function init() {
     try {
       currentHost = new URL(currentTab.url).hostname;
       const profiles = saved.pw_siteProfiles || {};
-      if (config.autoRemember && profiles[currentHost]) {
-        Object.assign(config, profiles[currentHost]);
-      }
+      if (profiles[currentHost]) { config.siteProfile = true; Object.assign(config, profiles[currentHost]); }
     } catch { currentHost = null; }
 
     const resp = await sendToTab({ type: "GET_STATE" });
@@ -489,7 +470,7 @@ async function init() {
       syncKeyboardInputs();
     }
   } else {
-    ui.resetSiteBtn.disabled = true;
+    ui.profileToggle.disabled = true;
   }
 
   syncUI();

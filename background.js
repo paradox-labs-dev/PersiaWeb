@@ -1,5 +1,5 @@
-const FONT_CACHE_NAME = "pw-fonts-v20";
-const UPDATE_CACHE_KEY = "pw_github_update_v20";
+const FONT_CACHE_NAME = "pw-fonts-v22";
+const UPDATE_CACHE_KEY = "pw_github_update_v22";
 const UPDATE_TTL_MS = 12 * 60 * 60 * 1000;
 const GITHUB_RELEASES_API = "https://api.github.com/repos/paradox-labs-dev/PersiaWeb/releases/latest";
 
@@ -33,8 +33,7 @@ async function fetchWithTimeout(url, timeoutMs = 7000) {
 
 function isNewerVersion(latest, current) {
   const parse = (v) => String(v || "0").replace(/^v/i, "").split(".").map((n) => parseInt(n, 10) || 0);
-  const a = parse(latest);
-  const b = parse(current);
+  const a = parse(latest), b = parse(current);
   for (let i = 0; i < Math.max(a.length, b.length); i++) {
     if ((a[i] || 0) > (b[i] || 0)) return true;
     if ((a[i] || 0) < (b[i] || 0)) return false;
@@ -48,10 +47,7 @@ async function checkGithubUpdate(force = false) {
   const cached = stored[UPDATE_CACHE_KEY];
 
   if (!force && cached && Date.now() - cached.checkedAt < UPDATE_TTL_MS) {
-    return {
-      ...cached,
-      hasUpdate: isNewerVersion(cached.latestVersion, current)
-    };
+    return { ...cached, hasUpdate: isNewerVersion(cached.latestVersion, current) };
   }
 
   try {
@@ -86,7 +82,9 @@ function arrayBufferToBase64(buffer) {
 
 function parseFontFacesFromCSS(cssText, baseUrl) {
   const blocks = cssText.match(/@font-face\s*\{[^}]+\}/gi) || [];
-  const parsed = [];
+  const persianFirst = [];
+  const latinOthers = [];
+
   for (const block of blocks) {
     const urlMatch = block.match(/url\(\s*['"]?([^'")]+?\.woff2[^'")\s]*)['"]?\s*\)/i);
     if (!urlMatch) continue;
@@ -104,13 +102,21 @@ function parseFontFacesFromCSS(cssText, baseUrl) {
     const isVar = /\d+\s+\d+/.test(weightRaw);
     if (!isVar && !/^(normal|400|500|700|bold)$/i.test(weightRaw)) continue;
 
-    parsed.push({
+    const unicodeRange = rangeMatch ? rangeMatch[1].trim() : undefined;
+    const item = {
       url: absUrl,
       weight: weightRaw === "normal" ? "400" : weightRaw === "bold" ? "700" : weightRaw,
-      unicodeRange: rangeMatch ? rangeMatch[1].trim() : undefined
-    });
+      unicodeRange
+    };
+
+    if (!unicodeRange || /06[0-9a-f]{2}|fb50|fe70/i.test(unicodeRange)) {
+      persianFirst.push(item);
+    } else if (/0000-00ff/i.test(unicodeRange)) {
+      latinOthers.push(item);
+    }
   }
-  return parsed;
+
+  return [...persianFirst, ...latinOthers];
 }
 
 async function fetchCachedBytes(cache, url) {

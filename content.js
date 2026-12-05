@@ -1,6 +1,6 @@
 (() => {
-  if (window.__PERSIAWEB_V21__) return;
-  window.__PERSIAWEB_V21__ = true;
+  if (window.__PERSIAWEB_V22__) return;
+  window.__PERSIAWEB_V22__ = true;
 
   const PERSIAN_REGEX = /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/;
   const ICON_FONT_REGEX = /icon|awesome|material|glyph|symbol|icomoon|codicon|mono|code|consolas|courier|fira|jetbrains|menlo|google symbols/i;
@@ -133,6 +133,7 @@
   let rafPending = false;
   let lastRightClickEl = null;
   let lastZoomTriggerAt = 0;
+  let lastHref = location.href;
   let lastPointer = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
 
   const fontPromises = new Map();
@@ -222,7 +223,7 @@
           return true;
         }
       } catch {
-        // لود آنلاین
+        // لود آنلاین از background.js
       }
 
       const resp = await new Promise((resolve) => {
@@ -235,7 +236,7 @@
           : resp.faces;
         const list = relevant.length ? relevant : resp.faces;
 
-        await Promise.allSettled(
+        const results = await Promise.allSettled(
           list.map(async (f) => {
             const desc = { weight: f.weight || "400", style: "normal", display: "swap" };
             if (persianOnly) desc.unicodeRange = PERSIAN_UNICODE_RANGE;
@@ -245,8 +246,12 @@
             document.fonts.add(face);
           })
         );
-        return true;
+
+        const loadedCount = results.filter((r) => r.status === "fulfilled").length;
+        if (loadedCount > 0) return true;
       }
+
+      fontPromises.delete(cacheKey);
       return false;
     })();
 
@@ -293,11 +298,6 @@
     if (st.display === "none" || st.visibility === "hidden") return true;
     if (ICON_FONT_REGEX.test(st.fontFamily || "")) return true;
     return false;
-  }
-
-  function containsIconDescendant(el) {
-    if (!el.children || el.children.length === 0) return false;
-    return Boolean(el.querySelector('mat-icon, ms-icon, .material-icons, .material-symbols-outlined, .material-symbols-rounded, .google-symbols, [class*="material-symbols"], [class*="material-icons"]'));
   }
 
   function isHorizontalLayoutCached(el, styleCache) {
@@ -385,10 +385,11 @@
     const allBlocks = new Set();
     const persianBlocks = new Set();
     const englishBlocks = new Set();
+    const fontElements = new Set();
     const styleCache = new WeakMap();
     const layoutHints = new WeakMap();
 
-    if (!root) return { allBlocks: [], persianBlocks: [], englishBlocks: [], layoutHints };
+    if (!root) return { allBlocks: [], persianBlocks: [], englishBlocks: [], fontElements: [], layoutHints };
 
     const classifyBlock = (block) => {
       if (allBlocks.has(block)) return;
@@ -410,14 +411,25 @@
 
       let node;
       while ((node = walker.nextNode())) {
+        const directParent = node.parentElement;
+        if (!directParent || isExcludedFast(directParent) || isIconOrHiddenComputed(directParent, styleCache)) continue;
+
+        if (!state.persianOnlyFont || PERSIAN_REGEX.test(node.nodeValue)) {
+          fontElements.add(directParent);
+        }
+
         const block = resolveBlockForTextNode(node, styleCache);
         if (!block || isIconOrHiddenComputed(block, styleCache)) continue;
         classifyBlock(block);
+        if (!state.persianOnlyFont || PERSIAN_REGEX.test(node.nodeValue)) {
+          fontElements.add(block);
+        }
       }
 
       container.querySelectorAll?.('textarea, input[type="text"], input[type="search"], [contenteditable="true"]').forEach((el) => {
         if (isExcludedFast(el) || isIconOrHiddenComputed(el, styleCache)) return;
         allBlocks.add(el);
+        fontElements.add(el);
         const sample = (el.value || el.placeholder || el.textContent || "").trim();
         if (isPersianDominant(sample)) persianBlocks.add(el);
       });
@@ -439,33 +451,36 @@
       document.querySelectorAll("ms-chat-turn ms-text-chunk, ms-chat-turn ms-thought-chunk, ms-chat-turn .turn-content p, ms-chat-turn .turn-content li, ms-chat-turn .user-prompt-container").forEach((el) => {
         if (isExcludedFast(el) || isIconOrHiddenComputed(el, styleCache)) return;
         if (el.querySelector("p, li, ms-code-block") && !SEMANTIC_TEXT_BLOCKS.has(el.tagName)) return;
-        if (!(el.textContent || "").trim()) return;
+        const txt = (el.textContent || "").trim();
+        if (!txt) return;
         classifyBlock(el);
+        if (!state.persianOnlyFont || PERSIAN_REGEX.test(txt)) fontElements.add(el);
       });
     }
 
-    allBlocks.forEach((el) => {
+    const combinedRead = new Set([...allBlocks, ...fontElements]);
+    combinedRead.forEach((el) => {
       const elSt = styleCache.get(el) || window.getComputedStyle(el);
       const origFont = elSt.fontFamily || "sans-serif";
-      const hasIcons = containsIconDescendant(el);
       const parent = el.parentElement;
       let stretchCol = false, setWidthFull = false;
       const promoteBlock = elSt.display === "inline" && (el.tagName.includes("-") || el.parentElement?.classList?.contains("turn-content"));
 
-      if (parent && !["BUTTON", "A", "INPUT", "SPAN"].includes(el.tagName)) {
+      if (allBlocks.has(el) && parent && !["BUTTON", "A", "INPUT", "SPAN"].includes(el.tagName)) {
         const pSt = styleCache.get(parent) || window.getComputedStyle(parent);
         if ((pSt.display === "flex" || pSt.display === "inline-flex") && (pSt.flexDirection === "column" || pSt.flexDirection === "column-reverse")) {
           stretchCol = true;
           if (elSt.width === "auto" && el.tagName !== "TEXTAREA") setWidthFull = true;
         }
       }
-      layoutHints.set(el, { origFont, hasIcons, promoteBlock, stretchCol, setWidthFull });
+      layoutHints.set(el, { origFont, promoteBlock, stretchCol, setWidthFull });
     });
 
     return {
       allBlocks: Array.from(allBlocks),
       persianBlocks: Array.from(persianBlocks),
       englishBlocks: Array.from(englishBlocks),
+      fontElements: Array.from(fontElements),
       layoutHints
     };
   }
@@ -537,7 +552,6 @@
   }
 
   function applyFontBatchItem(el, hint) {
-    if (hint?.hasIcons) return;
     const origFont = hint?.origFont || "sans-serif";
     if (ICON_FONT_REGEX.test(origFont)) return;
 
@@ -554,12 +568,8 @@
     if (state.persianOnlyFont) {
       const cleanOrig = origFont.replace(/"(?:Vazirmatn|Estedad|IRANYekan)(?:-FA)?",\s*/g, "");
       el.style.setProperty("font-family", `"${fConf.faFamily}", ${cleanOrig}`, "important");
-    } else if (el.getRootNode() instanceof ShadowRoot) {
-      el.style.setProperty("font-family", fConf.stack, "important");
     } else {
-      const prev = savedFontStyles.get(el);
-      if (prev?.val) el.style.setProperty("font-family", prev.val, prev.prio);
-      else el.style.removeProperty("font-family");
+      el.style.setProperty("font-family", fConf.stack, "important");
     }
 
     styledFontElements.add(el);
@@ -615,7 +625,7 @@
       if (r.width === 0 || r.height === 0) continue;
       if (r.bottom >= 0 && r.top <= vh) {
         visible.push({ el, top: r.top, left: r.left });
-        if (visible.length >= 28) break;
+        if (visible.length >= 22) break;
       }
     }
 
@@ -627,24 +637,26 @@
       el.style.removeProperty("--pw-delay");
     }
 
-    void document.documentElement.offsetWidth;
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        const stepMs = Math.round((visible.length > 14 ? 18 : 26) * speedMult);
+        const maxDelay = Math.round(320 * speedMult);
+        const cleanAfter = Math.round(700 * speedMult);
 
-    const stepMs = Math.round((visible.length > 16 ? 16 : 24) * speedMult);
-    const maxDelay = Math.round(340 * speedMult);
-    const cleanAfter = Math.round(740 * speedMult);
+        visible.forEach(({ el }, idx) => {
+          const delay = Math.min(idx * stepMs, maxDelay);
+          el.style.setProperty("--pw-delay", `${delay}ms`);
+          el.classList.add(animClass);
 
-    visible.forEach(({ el }, idx) => {
-      const delay = Math.min(idx * stepMs, maxDelay);
-      el.style.setProperty("--pw-delay", `${delay}ms`);
-      el.classList.add(animClass);
-
-      const cleanup = () => {
-        el.classList.remove(animClass);
-        el.style.removeProperty("--pw-delay");
-        el.removeEventListener("animationend", cleanup);
-      };
-      el.addEventListener("animationend", cleanup, { once: true });
-      setTimeout(cleanup, delay + cleanAfter);
+          const cleanup = () => {
+            el.classList.remove(animClass);
+            el.style.removeProperty("--pw-delay");
+            el.removeEventListener("animationend", cleanup);
+          };
+          el.addEventListener("animationend", cleanup, { once: true });
+          setTimeout(cleanup, delay + cleanAfter);
+        });
+      });
     });
   }
 
@@ -726,8 +738,7 @@
       return;
     }
     if (existing) existing.remove();
-    const t = getTheme();
-    const bandHalf = 28;
+    const t = getTheme(), bandHalf = 28;
     const host = document.createElement("div");
     host.id = "pw-ruler-host";
     const shadow = host.attachShadow({ mode: "open" });
@@ -761,8 +772,7 @@
     document.documentElement.appendChild(host);
     const fill = shadow.getElementById("fill");
     const update = () => {
-      const doc = document.documentElement;
-      const maxS = Math.max(1, doc.scrollHeight - window.innerHeight);
+      const doc = document.documentElement, maxS = Math.max(1, doc.scrollHeight - window.innerHeight);
       fill.style.transform = `scaleX(${doc.scrollHeight <= window.innerHeight + 20 ? 0 : Math.min(1, Math.max(0, window.scrollY / maxS))})`;
     };
     if (readingBarListener) window.removeEventListener("scroll", readingBarListener);
@@ -799,11 +809,7 @@
     document.documentElement.appendChild(host);
   }
 
-  function closeZoomModal() {
-    const existing = document.getElementById("pw-zoom-modal-host");
-    if (existing) { existing.remove(); return true; }
-    return false;
-  }
+  function closeZoomModal() { const existing = document.getElementById("pw-zoom-modal-host"); if (existing) { existing.remove(); return true; } return false; }
 
   function resolveZoomTarget(el) {
     if (!el || el.nodeType !== 1 || isOurHost(el)) return null;
@@ -842,8 +848,7 @@
     }
 
     ensureFontLoaded(state.fontFamily, false);
-    const t = getTheme();
-    const fConf = FONT_CONFIG[state.fontFamily] || FONT_CONFIG.vazirmatn;
+    const t = getTheme(), fConf = FONT_CONFIG[state.fontFamily] || FONT_CONFIG.vazirmatn;
     clone.querySelectorAll("script, style, iframe, .pw-code-bar, button, mat-icon, ms-icon").forEach((n) => n.remove());
 
     const len = rawText.length;
@@ -854,60 +859,14 @@
     host.id = "pw-zoom-modal-host";
     const shadow = host.attachShadow({ mode: "open" });
 
-    shadow.innerHTML = `
-      <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-        .backdrop { position: fixed; inset: 0; z-index: 2147483647; background: ${t.mode === "dark" ? "rgba(4,6,12,0.86)" : "rgba(15,23,42,0.45)"}; backdrop-filter: blur(18px); display: flex; align-items: center; justify-content: center; padding: 24px; animation: bgIn 0.18s ease forwards; }
-        .sheet { width: min(1060px, 95vw); max-height: 92vh; background: ${t.bg}; color: ${t.text}; border: 1px solid ${t.border}; border-top: 2.5px solid ${t.accent}; border-radius: 22px; box-shadow: ${t.shadow}; display: flex; flex-direction: column; overflow: hidden; animation: zoomIn 0.24s cubic-bezier(0.18, 1.15, 0.32, 1) forwards; }
-        .toolbar { direction: rtl; font-family: "Vazirmatn", Tahoma, sans-serif; display: flex; align-items: center; justify-content: space-between; padding: 11px 18px; border-bottom: 1px solid ${t.border}; background: ${t.surface}; }
-        .title { font-size: 12px; font-weight: 700; color: ${t.accent}; }
-        .btns { display: flex; align-items: center; gap: 6px; }
-        .btn { border: 1px solid ${t.border}; background: ${t.bg}; color: ${t.text}; font-family: inherit; font-size: 11.5px; font-weight: 700; padding: 5px 10px; border-radius: 8px; cursor: pointer; transition: 0.15s; }
-        .btn:hover { border-color: ${t.accent}; color: ${t.accent}; }
-        .btn.close { background: ${t.accent}; color: ${t.onAccent}; border-color: transparent; }
-        .content { padding: 34px 44px; overflow-y: auto; font-family: ${fConf.stack}; line-height: 1.9; word-break: break-word; white-space: pre-wrap; }
-        .content pre, .content code { direction: ltr !important; text-align: left !important; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important; background: ${t.surface}; border-radius: 10px; }
-        .content pre { padding: 16px; overflow-x: auto; font-size: 0.72em; margin: 14px 0; }
-        .content code { padding: 2px 6px; font-size: 0.85em; }
-        .content a { color: ${t.accent}; text-decoration: underline; }
-        .content ul, .content ol { padding-inline-start: 1.5em; margin: 10px 0; }
-        .content p { margin-bottom: 0.75em; }
-        .content table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 0.78em; }
-        .content th, .content td { border: 1px solid ${t.border}; padding: 8px 12px; }
-        @keyframes bgIn { from { opacity: 0; } to { opacity: 1; } }
-        @keyframes zoomIn { from { opacity: 0; transform: scale(0.9) translateY(10px); } to { opacity: 1; transform: scale(1) translateY(0); } }
-      </style>
-      <div class="backdrop" id="backdrop">
-        <div class="sheet">
-          <div class="toolbar">
-            <span class="title">نمای زوم تمام‌صفحه · پرشیا وب</span>
-            <div class="btns">
-              <button class="btn" id="z-minus">A-</button>
-              <button class="btn" id="z-plus">A+</button>
-              <button class="btn" id="z-dir">تغییر جهت</button>
-              <button class="btn" id="z-copy">کپی تمیز</button>
-              <button class="btn close" id="z-close">بستن (Esc)</button>
-            </div>
-          </div>
-          <div class="content" id="content"></div>
-        </div>
-      </div>
-    `;
+    shadow.innerHTML = `<style>*{box-sizing:border-box;margin:0;padding:0;}.backdrop{position:fixed;inset:0;z-index:2147483647;background:${t.mode === "dark" ? "rgba(4,6,12,0.86)" : "rgba(15,23,42,0.45)"};backdrop-filter:blur(18px);display:flex;align-items:center;justify-content:center;padding:24px;animation:bgIn 0.18s ease forwards;}.sheet{width:min(1060px,95vw);max-height:92vh;background:${t.bg};color:${t.text};border:1px solid ${t.border};border-top:2.5px solid ${t.accent};border-radius:22px;box-shadow:${t.shadow};display:flex;flex-direction:column;overflow:hidden;animation:zoomIn 0.24s cubic-bezier(0.18,1.15,0.32,1) forwards;}.toolbar{direction:rtl;font-family:"Vazirmatn",Tahoma,sans-serif;display:flex;align-items:center;justify-content:space-between;padding:11px 18px;border-bottom:1px solid ${t.border};background:${t.surface};}.title{font-size:12px;font-weight:700;color:${t.accent};}.btns{display:flex;align-items:center;gap:6px;}.btn{border:1px solid ${t.border};background:${t.bg};color:${t.text};font-family:inherit;font-size:11.5px;font-weight:700;padding:5px 10px;border-radius:8px;cursor:pointer;transition:0.15s;}.btn:hover{border-color:${t.accent};color:${t.accent};}.btn.close{background:${t.accent};color:${t.onAccent};border-color:transparent;}.content{padding:34px 44px;overflow-y:auto;font-family:${fConf.stack};line-height:1.9;word-break:break-word;white-space:pre-wrap;}.content pre,.content code{direction:ltr!important;text-align:left!important;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace!important;background:${t.surface};border-radius:10px;}.content pre{padding:16px;overflow-x:auto;font-size:0.72em;margin:14px 0;}.content code{padding:2px 6px;font-size:0.85em;}.content a{color:${t.accent};text-decoration:underline;}.content ul,.content ol{padding-inline-start:1.5em;margin:10px 0;}.content p{margin-bottom:0.75em;}.content table{width:100%;border-collapse:collapse;margin:12px 0;font-size:0.78em;}.content th,.content td{border:1px solid ${t.border};padding:8px 12px;}@keyframes bgIn{from{opacity:0;}to{opacity:1;}}@keyframes zoomIn{from{opacity:0;transform:scale(0.9) translateY(10px);}to{opacity:1;transform:scale(1) translateY(0);}}</style><div class="backdrop" id="backdrop"><div class="sheet"><div class="toolbar"><span class="title">نمای زوم تمام‌صفحه · پرشیا وب</span><div class="btns"><button class="btn" id="z-minus">A-</button><button class="btn" id="z-plus">A+</button><button class="btn" id="z-dir">تغییر جهت</button><button class="btn" id="z-copy">کپی تمیز</button><button class="btn close" id="z-close">بستن (Esc)</button></div></div><div class="content" id="content"></div></div></div>`;
 
     const contentEl = shadow.getElementById("content");
     clone.removeAttribute("style");
-    clone.querySelectorAll("[style]").forEach((n) => {
-      n.style.removeProperty("font-size"); n.style.removeProperty("color");
-      n.style.removeProperty("background"); n.style.removeProperty("background-color");
-      n.style.removeProperty("max-height");
-    });
+    clone.querySelectorAll("[style]").forEach((n) => { n.style.removeProperty("font-size"); n.style.removeProperty("color"); n.style.removeProperty("background"); n.style.removeProperty("background-color"); n.style.removeProperty("max-height"); });
     contentEl.appendChild(clone);
 
-    const applyTypo = () => {
-      contentEl.style.fontSize = `${currentSize}px`;
-      contentEl.style.direction = isRtl ? "rtl" : "ltr";
-      contentEl.style.textAlign = len <= 25 ? "center" : isRtl ? "right" : "left";
-    };
+    const applyTypo = () => { contentEl.style.fontSize = `${currentSize}px`; contentEl.style.direction = isRtl ? "rtl" : "ltr"; contentEl.style.textAlign = len <= 25 ? "center" : isRtl ? "right" : "left"; };
     applyTypo();
 
     shadow.getElementById("z-plus").addEventListener("click", () => { currentSize = Math.min(84, currentSize + 4); applyTypo(); });
@@ -919,11 +878,7 @@
     document.documentElement.appendChild(host);
   }
 
-  function closeCommandPalette() {
-    const el = document.getElementById("pw-cmd-palette-host");
-    if (el) { el.remove(); return true; }
-    return false;
-  }
+  function closeCommandPalette() { const el = document.getElementById("pw-cmd-palette-host"); if (el) { el.remove(); return true; } return false; }
 
   function openCommandPalette() {
     if (closeCommandPalette()) return;
@@ -934,20 +889,17 @@
       { id: "rtl", title: state.enabled ? "غیرفعال کردن راست‌چین و فونت" : "فعال کردن راست‌چین و فونت فارسی", sub: "Alt + R", run: () => { state.enabled = !state.enabled; applyTransformation({ animate: state.enabled, allowFallbackToast: true }); saveCurrentSiteProfile(); } },
       { id: "zoom", title: "زوم تمام‌صفحه روی متن زیر موس", sub: "Alt + Q", run: () => triggerBlockFullscreenZoom() },
       { id: "sniper", title: "حالت نشانه‌گر دستی (کلیک روی بلاک)", sub: "Alt + S", run: () => { if (sniperActive) stopSniperMode(); else startSniperMode(); } },
-      { id: "zen", title: state.zenMode ? "خاموش کردن حالت تمرکز مطالعه" : "روشن کردن حالت تمرکز مطالعه (Zen)", sub: "Alt + Z", run: () => { state.zenMode = !state.zenMode; syncZenMode(); saveCurrentSiteProfile(); } },
+      { id: "zen", title: state.zenMode ? "خاموش کردن تمرکز مطالعه" : "روشن کردن تمرکز مطالعه (Zen)", sub: "Alt + Z", run: () => { state.zenMode = !state.zenMode; syncZenMode(); saveCurrentSiteProfile(); } },
       { id: "blur", title: state.privacyBlur ? "خاموش کردن حریم خصوصی" : "روشن کردن حریم خصوصی فوری (Blur)", sub: "Alt + B", run: () => { state.privacyBlur = !state.privacyBlur; syncPrivacyBlur(); } },
       { id: "ruler", title: state.readingRuler ? "خاموش کردن خط‌کش مطالعه" : "روشن کردن خط‌کش تمرکز مطالعه", sub: "مطالعه", run: () => { state.readingRuler = !state.readingRuler; syncReadingRuler(); persistStateKeys({ pw_readingRuler: state.readingRuler }); saveCurrentSiteProfile(); } },
       { id: "warm", title: state.warmPaper ? "خاموش کردن کاغذ گرم شب" : "روشن کردن کاغذ گرم شب", sub: "چشم‌پسند", run: () => { state.warmPaper = !state.warmPaper; syncRootVars(); persistStateKeys({ pw_warmPaper: state.warmPaper }); saveCurrentSiteProfile(); } },
       { id: "f-vazir", title: "تغییر فونت به وزیرمتن", sub: "فونت", run: () => switchFontQuick("vazirmatn") },
       { id: "f-estedad", title: "تغییر فونت به استعداد", sub: "فونت", run: () => switchFontQuick("estedad") },
       { id: "f-yekan", title: "تغییر فونت به ایران یکان", sub: "فونت", run: () => switchFontQuick("iranyekan") },
-      { id: "a-parto", title: "انیمیشن: پرتو (سه‌بعدی از راست)", sub: "انیمیشن", run: () => switchAnimQuick("parto") },
-      { id: "a-mowj", title: "انیمیشن: موج (ابریشمی و شناور)", sub: "انیمیشن", run: () => switchAnimQuick("mowj") },
+      { id: "a-parto", title: "انیمیشن: پرتو (برش نوری از راست)", sub: "انیمیشن", run: () => switchAnimQuick("parto") },
+      { id: "a-mowj", title: "انیمیشن: موج (شناور و صاف)", sub: "انیمیشن", run: () => switchAnimQuick("mowj") },
       { id: "a-bargh", title: "انیمیشن: برق (کشسان و سریع)", sub: "انیمیشن", run: () => switchAnimQuick("bargh") },
-      ...Object.entries(THEMES).map(([k, v]) => ({
-        id: `t-${k}`, title: `تغییر تم به ${v.label}`, sub: v.mode === "dark" ? "تیره" : "روشن",
-        run: () => { state.theme = k; syncRootVars(); persistStateKeys({ pw_theme: k }); showToast(`تم ${v.label} فعال شد.`); }
-      })),
+      ...Object.entries(THEMES).map(([k, v]) => ({ id: `t-${k}`, title: `تغییر تم به ${v.label}`, sub: v.mode === "dark" ? "تیره" : "روشن", run: () => { state.theme = k; syncRootVars(); persistStateKeys({ pw_theme: k }); showToast(`تم ${v.label} فعال شد.`); } })),
       { id: "help", title: "باز کردن راهنمای کامل و تست کیبورد", sub: "راهنما", run: () => chrome.runtime.sendMessage({ type: "OPEN_HELP" }) }
     ];
 
@@ -955,39 +907,7 @@
     host.id = "pw-cmd-palette-host";
     const shadow = host.attachShadow({ mode: "open" });
 
-    shadow.innerHTML = `
-      <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-        .bg { position: fixed; inset: 0; z-index: 2147483647; background: ${t.mode === "dark" ? "rgba(4,6,12,0.62)" : "rgba(15,23,42,0.28)"}; backdrop-filter: blur(8px); display: flex; align-items: flex-start; justify-content: center; padding-top: 13vh; }
-        .box { width: min(500px, 92vw); direction: rtl; font-family: "Vazirmatn", Tahoma, sans-serif; background: ${t.bg}; color: ${t.text}; border: 1px solid ${t.border}; border-top: 2px solid ${t.accent}; border-radius: 16px; box-shadow: ${t.shadow}; overflow: hidden; animation: pop 0.16s cubic-bezier(0.2, 1.15, 0.32, 1); }
-        .in-wrap { padding: 12px 14px; border-bottom: 1px solid ${t.border}; display: flex; align-items: center; gap: 8px; }
-        input { flex: 1; border: none; background: transparent; color: ${t.text}; font-family: inherit; font-size: 13.5px; font-weight: 600; outline: none; }
-        input::placeholder { color: ${t.muted}; font-weight: 400; }
-        .esc { font-family: ui-monospace, monospace; font-size: 10px; color: ${t.muted}; background: ${t.surface}; padding: 2px 6px; border-radius: 5px; border: 1px solid ${t.border}; }
-        .live { padding: 10px 14px; background: color-mix(in srgb, ${t.accent} 13%, transparent); border-bottom: 1px solid ${t.border}; display: none; align-items: center; justify-content: space-between; cursor: pointer; }
-        .live.show { display: flex; }
-        .live-m { font-size: 13px; font-weight: 800; color: ${t.accent}; }
-        .live-s { font-size: 10.5px; color: ${t.muted}; }
-        .list { max-height: 300px; overflow-y: auto; padding: 6px; display: flex; flex-direction: column; gap: 2px; }
-        .row { width: 100%; border: none; background: transparent; color: ${t.text}; text-align: right; font-family: inherit; padding: 8px 11px; border-radius: 9px; cursor: pointer; display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 600; }
-        .row:hover, .row.sel { background: color-mix(in srgb, ${t.accent} 15%, transparent); color: ${t.accent}; }
-        .sub { font-size: 10px; color: ${t.muted}; font-family: ui-monospace, "Vazirmatn", sans-serif; }
-        @keyframes pop { from { opacity: 0; transform: translateY(-10px) scale(0.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
-      </style>
-      <div class="bg" id="bg">
-        <div class="box">
-          <div class="in-wrap">
-            <input id="q" placeholder="جستجوی دستور، یا تایپ کن: 3:00 PM EST · 2026-11-27 · 100 Mbps · sghl" />
-            <span class="esc">Esc</span>
-          </div>
-          <div class="live" id="live">
-            <div><div class="live-m" id="lm"></div><div class="live-s" id="ls"></div></div>
-            <span class="esc">Enter کپی</span>
-          </div>
-          <div class="list" id="list"></div>
-        </div>
-      </div>
-    `;
+    shadow.innerHTML = `<style>*{box-sizing:border-box;margin:0;padding:0;}.bg{position:fixed;inset:0;z-index:2147483647;background:${t.mode === "dark" ? "rgba(4,6,12,0.62)" : "rgba(15,23,42,0.28)"};backdrop-filter:blur(8px);display:flex;align-items:flex-start;justify-content:center;padding-top:13vh;}.box{width:min(500px,92vw);direction:rtl;font-family:"Vazirmatn",Tahoma,sans-serif;background:${t.bg};color:${t.text};border:1px solid ${t.border};border-top:2px solid ${t.accent};border-radius:16px;box-shadow:${t.shadow};overflow:hidden;animation:pop 0.16s cubic-bezier(0.2,1.15,0.32,1);}.in-wrap{padding:12px 14px;border-bottom:1px solid ${t.border};display:flex;align-items:center;gap:8px;}input{flex:1;border:none;background:transparent;color:${t.text};font-family:inherit;font-size:13.5px;font-weight:600;outline:none;}input::placeholder{color:${t.muted};font-weight:400;}.esc{font-family:ui-monospace,monospace;font-size:10px;color:${t.muted};background:${t.surface};padding:2px 6px;border-radius:5px;border:1px solid ${t.border};}.live{padding:10px 14px;background:color-mix(in srgb,${t.accent} 13%,transparent);border-bottom:1px solid ${t.border};display:none;align-items:center;justify-content:space-between;cursor:pointer;}.live.show{display:flex;}.live-m{font-size:13px;font-weight:800;color:${t.accent};}.live-s{font-size:10.5px;color:${t.muted};}.list{max-height:300px;overflow-y:auto;padding:6px;display:flex;flex-direction:column;gap:2px;}.row{width:100%;border:none;background:transparent;color:${t.text};text-align:right;font-family:inherit;padding:8px 11px;border-radius:9px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:600;}.row:hover,.row.sel{background:color-mix(in srgb,${t.accent} 15%,transparent);color:${t.accent};}.sub{font-size:10px;color:${t.muted};font-family:ui-monospace,"Vazirmatn",sans-serif;}@keyframes pop{from{opacity:0;transform:translateY(-10px) scale(0.96);}to{opacity:1;transform:translateY(0) scale(1);}}</style><div class="bg" id="bg"><div class="box"><div class="in-wrap"><input id="q" placeholder="جستجوی دستور، یا تایپ کن: 3:00 PM EST · 2026-11-27 · 100 Mbps · sghl" /><span class="esc">Esc</span></div><div class="live" id="live"><div><div class="live-m" id="lm"></div><div class="live-s" id="ls"></div></div><span class="esc">Enter کپی</span></div><div class="list" id="list"></div></div></div>`;
 
     const input = shadow.getElementById("q"), listEl = shadow.getElementById("list");
     const liveEl = shadow.getElementById("live"), lm = shadow.getElementById("lm"), ls = shadow.getElementById("ls");
@@ -1158,10 +1078,9 @@
     clearAllFonts();
 
     const nativeRtl = isNativelyRtlPage();
-    const { allBlocks, persianBlocks, englishBlocks, layoutHints } = collectTargetsBatch(document.body);
+    const { allBlocks, persianBlocks, englishBlocks, fontElements, layoutHints } = collectTargetsBatch(document.body);
 
-    const fontList = state.persianOnlyFont ? persianBlocks : allBlocks;
-    fontList.forEach((el) => applyFontBatchItem(el, layoutHints.get(el)));
+    fontElements.forEach((el) => applyFontBatchItem(el, layoutHints.get(el)));
 
     let targetRtl = [];
     if (nativeRtl && state.mode === "smart") {
@@ -1200,10 +1119,24 @@
     document.documentElement.classList.remove("pw-active", "pw-font-enabled", "pw-font-all");
   }
 
+  function handleRouteChange() {
+    if (!state.enabled) return;
+    ensureFontLoaded(state.fontFamily, state.persianOnlyFont);
+    setTimeout(() => { if (state.enabled) applyTransformation({ animate: false, allowFallbackToast: false }); }, 350);
+    setTimeout(() => { if (state.enabled) applyTransformation({ animate: false, allowFallbackToast: false }); }, 1100);
+  }
+
+  window.addEventListener("popstate", handleRouteChange);
+  window.addEventListener("hashchange", handleRouteChange);
+
   function startObserver() {
     if (observer || !document.body) return;
     const isStreamingAI = IS_AI_SITE && state.aiBoost;
     observer = new MutationObserver((mutations) => {
+      if (location.href !== lastHref) {
+        lastHref = location.href;
+        handleRouteChange();
+      }
       const relevant = mutations.some((m) => (m.addedNodes?.length > 0) || (isStreamingAI && m.type === "characterData"));
       if (!relevant || rafPending) return;
       rafPending = true;
@@ -1212,10 +1145,10 @@
           rafPending = false;
           if (state.codeCollapse) enhanceCodeBlocks(document.body);
           if (!state.enabled) return;
+          ensureFontLoaded(state.fontFamily, state.persianOnlyFont);
           const nativeRtl = isNativelyRtlPage();
-          const { allBlocks, persianBlocks, englishBlocks, layoutHints } = collectTargetsBatch(document.body);
-          const fontList = state.persianOnlyFont ? persianBlocks : allBlocks;
-          fontList.forEach((el) => {
+          const { allBlocks, persianBlocks, englishBlocks, fontElements, layoutHints } = collectTargetsBatch(document.body);
+          fontElements.forEach((el) => {
             if (!el.classList.contains("pw-font-target")) applyFontBatchItem(el, layoutHints.get(el));
           });
           if (!(nativeRtl && state.mode === "smart")) {
@@ -1228,7 +1161,7 @@
           }
           applyReadingSliders();
           if (state.polishArabic || state.polishDigits) applyPersianPolish(document.body);
-        }, isStreamingAI ? 110 : 300);
+        }, isStreamingAI ? 110 : 280);
       });
     });
     observer.observe(document.body, { childList: true, subtree: true, characterData: isStreamingAI });
@@ -1341,8 +1274,7 @@
   function showKeySuggestion(target, converted) {
     const prev = document.getElementById("pw-key-suggest-host");
     if (prev) prev.remove();
-    activeSuggestTarget = target;
-    activeSuggestConverted = converted;
+    activeSuggestTarget = target; activeSuggestConverted = converted;
     const r = target.getBoundingClientRect(), t = getTheme();
     const preview = converted.length > 34 ? converted.slice(0, 34) + "…" : converted;
     const top = r.top > 56 ? r.top - 42 : Math.min(window.innerHeight - 48, r.bottom + 8);
@@ -1790,7 +1722,7 @@
             document.documentElement.classList.add("pw-active", "pw-font-enabled");
             ensureFontLoaded(state.fontFamily, state.persianOnlyFont);
             applyRtlBatchItem(blk, {});
-            applyFontBatchItem(blk, { origFont: window.getComputedStyle(blk).fontFamily, hasIcons: containsIconDescendant(blk) });
+            applyFontBatchItem(blk, { origFont: window.getComputedStyle(blk).fontFamily });
             playBlockAnimation([blk]);
           }
           hideSelectionBar();
@@ -1845,7 +1777,7 @@
       showToast("جهت بلاک به حالت عادی برگشت.");
     } else {
       applyRtlBatchItem(target, {});
-      applyFontBatchItem(target, { origFont: window.getComputedStyle(target).fontFamily, hasIcons: containsIconDescendant(target) });
+      applyFontBatchItem(target, { origFont: window.getComputedStyle(target).fontFamily });
       playBlockAnimation([target]);
       showToast("بلاک انتخابی راست‌چین شد.");
     }
@@ -1886,13 +1818,8 @@
     if (msg.type === "SHOW_TOAST") { showToast(msg.text, msg.duration || 3000); sendResponse({ ok: true }); return; }
 
     if (msg.type === "RESET_SITE_PROFILE") {
-      state.enabled = false;
-      state.fontScale = 100;
-      state.lineHeight = 0;
-      state.zenMode = false;
-      state.warmPaper = false;
-      state.readingRuler = false;
-      state.readingBar = false;
+      state.enabled = false; state.fontScale = 100; state.lineHeight = 0;
+      state.zenMode = false; state.warmPaper = false; state.readingRuler = false; state.readingBar = false;
       applyTransformation({ animate: false });
       showToast("حافظه تنظیمات این سایت پاک شد.");
       sendResponse({ ok: true, state });
@@ -1935,7 +1862,7 @@
           showToast("بخش انتخاب‌شده به حالت عادی برگشت.");
         } else {
           applyRtlBatchItem(target, {});
-          applyFontBatchItem(target, { origFont: window.getComputedStyle(target).fontFamily, hasIcons: containsIconDescendant(target) });
+          applyFontBatchItem(target, { origFont: window.getComputedStyle(target).fontFamily });
           playBlockAnimation([target]);
           showToast("بخش انتخاب‌شده راست‌چین شد.");
         }
@@ -2023,9 +1950,16 @@
       if (state.codeCollapse) { enhanceCodeBlocks(document.body); startObserver(); }
 
       if (state.enabled) {
+        await ensureFontLoaded(state.fontFamily, state.persianOnlyFont);
         applyTransformation({ animate: false, allowFallbackToast: false });
-        setTimeout(() => { if (state.enabled) applyTransformation({ animate: false, allowFallbackToast: false }); }, 700);
-        setTimeout(() => { if (state.enabled) applyTransformation({ animate: false, allowFallbackToast: false }); }, 1700);
+        setTimeout(async () => {
+          if (!state.enabled) return;
+          await ensureFontLoaded(state.fontFamily, state.persianOnlyFont);
+          applyTransformation({ animate: false, allowFallbackToast: false });
+        }, 650);
+        setTimeout(() => {
+          if (state.enabled) applyTransformation({ animate: false, allowFallbackToast: false });
+        }, 1600);
       }
     } catch {
       // ignore
